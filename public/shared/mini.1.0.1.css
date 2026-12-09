@@ -1,5 +1,5 @@
 /*
- * Mini-apps shared stylesheet v1.0.0
+ * Mini-apps shared stylesheet v1.0.1
  * Master copy: see SHARED.md. Do not edit an app's copy directly; change the
  * master, bump the version in the file name, and run the sync script.
  *
@@ -66,9 +66,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  height: var(--mini-bar-h);
+  height: calc(var(--mini-bar-h) + env(safe-area-inset-top, 0px));
   flex: none;
-  padding: 0 max(8px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
   border-bottom: 1px solid var(--mini-line);
   background: var(--mini-surface);
   color: var(--mini-muted);

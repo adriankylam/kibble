@@ -1,10 +1,10 @@
 /*
- * Mini-apps shared script v1.0.0
+ * Mini-apps shared script v1.0.1
  * Master copy: see SHARED.md. Do not edit an app's copy directly.
  *
  * Load it in <head> as a normal (not module, not deferred) script so the saved
  * theme is applied before first paint:
- *   <script src="shared/mini.1.0.0.js"></script>
+ *   <script src="shared/mini.1.0.1.js"></script>
  * Optional: data-legacy-key="app:settings" migrates a theme the app saved
  * before it used this script (a "light"/"dark" string, or JSON with .theme).
  *

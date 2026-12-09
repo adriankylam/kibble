@@ -11,8 +11,8 @@ const FILES = [
   'icon-192.v1.png',
   'icon-512.v1.png',
   'manifest.v1.webmanifest',
-  'shared/mini.1.0.0.css',
-  'shared/mini.1.0.0.js',
+  'shared/mini.1.0.1.css',
+  'shared/mini.1.0.1.js',
 ]
 
 self.addEventListener('install', (e) => {
