@@ -7,19 +7,22 @@
 // never hidden behind a stale copy. Bump VERSION whenever a file below changes.
 // Activating deletes every other cache on this origin, including the old
 // Five Letters ones ("fiveletters-*").
-const VERSION = 'kibble-1.0.0'
+const VERSION = 'kibble-1.1.0'
 const FILES = [
-  '/', '/2048/', '/sudoku/', '/manifest.v3.webmanifest', '/favicon.ico',
+  '/', '/2048/', '/sudoku/', '/manifest.v4.webmanifest', '/favicon.ico',
   '/css/style.v4.css', '/js/app.v3.js', '/js/words.v1.js',
   '/2048/assets/1.1.0/style.css', '/2048/assets/1.1.0/game.js', '/2048/assets/1.1.0/app.js',
   '/sudoku/assets/1.1.0/style.css', '/sudoku/assets/1.1.0/boards.js', '/sudoku/assets/1.1.0/app.js',
+  '/letters/assets/1.0.0/style.css', '/letters/assets/1.0.0/words.js', '/letters/assets/1.0.0/letters.js', '/letters/assets/1.0.0/app.js',
+  '/nonograms/assets/1.0.0/style.css', '/nonograms/assets/1.0.0/nonogram.js', '/nonograms/assets/1.0.0/puzzles.js', '/nonograms/assets/1.0.0/app.js',
+  '/minesweeper/assets/1.0.0/style.css', '/minesweeper/assets/1.0.0/mines.js', '/minesweeper/assets/1.0.0/app.js',
   '/shared/mini.1.1.0.css', '/shared/mini.1.1.0.js', '/shared/mini-dog.1.1.0.webp',
   '/common/kibble.1.1.0.css', '/common/kibble.1.1.0.js',
   '/icons/icon.v3.svg', '/icons/favicon.v3.ico', '/icons/apple-touch-icon.v3.png',
   '/icons/icon-192.v3.png', '/icons/icon-512.v3.png', '/icons/maskable-512.v3.png',
 ]
-const VERSIONED = /^\/((css|js|shared|common|icons)\/|(2048|sudoku)\/assets\/)/
-const PAGES = ['/2048/', '/sudoku/']
+const VERSIONED = /^\/((css|js|shared|common|icons)\/|(2048|sudoku|letters|nonograms|minesweeper)\/assets\/)/
+const PAGES = ['/letters/', '/sudoku/', '/nonograms/', '/minesweeper/', '/2048/']
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()))
@@ -43,7 +46,7 @@ self.addEventListener('fetch', (e) => {
     return
   }
 
-  // Pages are cached under their folder ("/", "/2048/", "/sudoku/"); an
+  // Pages are cached under their folder ("/", "/letters/", ...); an
   // unknown path falls back to Fetch when offline.
   const page = req.mode === 'navigate'
     ? (PAGES.find((p) => url.pathname.startsWith(p)) || '/')

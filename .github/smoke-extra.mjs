@@ -1,12 +1,17 @@
 // Kibble checks on top of .github/smoke.mjs. Called once per page, size and theme.
-//   - every page shows the Kibble header with the right game marked;
+//   - every page shows the Kibble header with the same game switch, the right
+//     game marked, and ?solo hides it;
 //   - the switch links go to the other games;
+//   - each new game can be played: Mines opens an area, a Nonogram can be
+//     solved, Letters takes a word;
 //   - (once) moving from an old address carries saved games over, keeps the
 //     Fetch hash route, and never overwrites data already on the new address.
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 
-const NAMES = { '': 'Fetch', '2048/': '2048', 'sudoku/': 'Sudoku' };
+const GAMES = [['', 'Fetch'], ['letters/', 'Letters'], ['sudoku/', 'Sudoku'], ['nonograms/', 'Nonograms'], ['minesweeper/', 'Mines'], ['2048/', '2048']];
+const NAMES = Object.fromEntries(GAMES);
+const SWITCH = GAMES.map(([path, label]) => `/${path} ${label}`).join(' | ');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png',
   '.ico': 'image/x-icon', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json' };
 const root = resolve(process.argv[2] || 'public');
@@ -27,9 +32,18 @@ export default async function (page, { name, colorScheme, pagePath, fail }) {
   if (!(await page.locator('.kb-head .kb-brand').isVisible())) fail('Kibble brand is not visible');
   const shown = await page.locator('.kb-switch').evaluate((el) => getComputedStyle(el).display);
   if (!/flex/.test(shown)) fail(`Kibble header is unstyled (${shown})`);
+  const links = await page.locator('.kb-switch a').evaluateAll((as) => as.map((a) => `${a.getAttribute('href')} ${a.textContent}`).join(' | '));
+  if (links !== SWITCH) fail(`game switch differs from the others: ${links}`);
+
+  if (colorScheme === 'dark') {
+    // ?solo: just the game.
+    await page.goto(page.url().replace(/[?#].*$/, '') + '?solo', { waitUntil: 'networkidle' });
+    if (await page.locator('.kb-head').isVisible() || await page.locator('.mini-bar').isVisible()) fail('?solo still shows the header');
+  }
+  if (name === 'phone' && colorScheme === 'light') await playGame(page, pagePath, fail);
 
   if (name !== 'desktop' || colorScheme !== 'light') return;
-  const next = pagePath === '' ? '2048' : 'Fetch';
+  const next = pagePath === '' ? 'Letters' : 'Fetch';
   await page.locator('.kb-switch a', { hasText: next }).click();
   await page.waitForLoadState('networkidle');
   if ((await page.locator('.kb-switch a[aria-current="page"]').textContent()) !== next) fail(`switch link to ${next} did not open it`);
@@ -79,4 +93,29 @@ export default async function (page, { name, colorScheme, pagePath, fail }) {
   await p.waitForURL('https://kibble.adrianlam.com/sudoku/');
   for (const e of errors) fail(`move test: ${e}`);
   await ctx.close();
+}
+
+// A quick real game on each new page, with touch (phone size).
+async function playGame(page, pagePath, fail) {
+  if (pagePath === 'minesweeper/') {
+    await page.locator('#c40').tap();
+    const st = await page.evaluate(() => { const b = window.__mines.board; return { status: b.status, open: b.open.filter(Boolean).length }; });
+    if (st.status !== 'playing' || st.open < 2) fail(`first tap in Mines should open an area (${JSON.stringify(st)})`);
+  }
+  if (pagePath === 'nonograms/') {
+    await page.locator('.tile', { hasText: '#1' }).first().tap();
+    await page.waitForSelector('#play:not([hidden])');
+    const last = await page.evaluate(() => window.__nonograms.solveAllButOne());
+    await page.locator('#g' + last).tap();
+    if (await page.locator('#solved').isHidden()) fail('a solved nonogram did not show as solved');
+    if (!(await page.locator('#solved-title').textContent()).includes('heart')) fail('the first picture should be a heart');
+  }
+  if (pagePath === 'letters/') {
+    await page.keyboard.press('Escape'); // first-visit help
+    const seed = await page.evaluate(() => window.__letters.wheel.seed);
+    for (const ch of seed) await page.locator('#wheel .tile:not(.used)', { hasText: new RegExp('^' + ch.toUpperCase() + '$') }).first().tap();
+    await page.locator('#btn-enter').tap();
+    const found = await page.evaluate(() => window.__letters.found);
+    if (!found.includes(seed)) fail(`tapping the full-wheel word ${seed} did not count it`);
+  }
 }
