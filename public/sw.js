@@ -14,7 +14,7 @@ const FILES = [
   '/2048/assets/1.1.0/style.css', '/2048/assets/1.1.0/game.js', '/2048/assets/1.1.0/app.js',
   '/sudoku/assets/1.1.0/style.css', '/sudoku/assets/1.1.0/boards.js', '/sudoku/assets/1.1.0/app.js',
   '/shared/mini.1.1.0.css', '/shared/mini.1.1.0.js', '/shared/mini-dog.1.1.0.webp',
-  '/common/kibble.1.0.0.css', '/common/kibble.1.0.0.js',
+  '/common/kibble.1.1.0.css', '/common/kibble.1.1.0.js',
   '/icons/icon.v3.svg', '/icons/favicon.v3.ico', '/icons/apple-touch-icon.v3.png',
   '/icons/icon-192.v3.png', '/icons/icon-512.v3.png', '/icons/maskable-512.v3.png',
 ]
