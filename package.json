@@ -1,0 +1,9 @@
+{
+  "name": "wordle",
+  "private": true,
+  "description": "Five Letters, a daily word game. Static files in public/, served by a Cloudflare Worker.",
+  "scripts": {
+    "build": "echo \"No build step: the files in public/ are served as they are.\"",
+    "start": "python3 -m http.server 8000 --directory public"
+  }
+}

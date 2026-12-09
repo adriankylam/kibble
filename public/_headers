@@ -1,0 +1,21 @@
+# Versioned files (name.v1.ext) never change, so browsers can keep them for a year.
+/css/*
+  Cache-Control: public, max-age=31536000, immutable
+/js/*
+  Cache-Control: public, max-age=31536000, immutable
+/icon.v1.svg
+  Cache-Control: public, max-age=31536000, immutable
+/icon-192.v1.png
+  Cache-Control: public, max-age=31536000, immutable
+/icon-512.v1.png
+  Cache-Control: public, max-age=31536000, immutable
+/manifest.v1.webmanifest
+  Cache-Control: public, max-age=31536000, immutable
+
+# The page and the service worker must always be checked for updates.
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache

@@ -17,28 +17,34 @@ Plain HTML, CSS and JavaScript. There's no build step and nothing to install.
 
 ## Run it locally
 
-Any static file server works. For example:
+Any static file server pointed at `public/` works. For example:
 
 ```bash
-python3 -m http.server 8000
+npm start   # same as: python3 -m http.server 8000 --directory public
 ```
 
-Then open http://localhost:8000. Opening `index.html` straight from disk won't work, because browsers block JavaScript modules on `file://`.
+Then open http://localhost:8000. To run it the way Cloudflare does, use `npx wrangler dev`. Opening `index.html` straight from disk won't work, because browsers block JavaScript modules on `file://`.
 
 ## Files
 
 | File | What it does |
 | --- | --- |
-| `index.html` | Page layout and dialogs |
-| `css/style.v1.css` | All styles, including the light, dark and high-contrast themes |
-| `js/app.v1.js` | Game logic, stats, the calendar and settings |
-| `js/words.v1.js` | Answer words in play order, and the other accepted guesses |
-| `sw.js` | Offline cache |
+| `public/index.html` | Page layout and dialogs |
+| `public/css/style.v1.css` | All styles, including the light, dark and high-contrast themes |
+| `public/js/app.v1.js` | Game logic, stats, the calendar and settings |
+| `public/js/words.v1.js` | Answer words in play order, and the other accepted guesses |
+| `public/sw.js` | Offline cache |
+| `public/_headers` | Cache rules on Cloudflare: versioned files are kept for a year, the page and `sw.js` are always rechecked |
+| `wrangler.jsonc` | Cloudflare Worker config, which serves `public/` as it is |
 
-Daily #1 is 1 January 2026 (`EPOCH` in `js/app.v1.js`). Answers come from `ANSWERS` in order. Once the list runs out, each later pass uses a new seeded shuffle, so every player still gets the same word.
+## Deploying
+
+The site is a Cloudflare Worker named `wordle`, connected to this repo with Workers Builds. Every push to `main` deploys. The build command `npm run build` does nothing, since there's nothing to build, and `npx wrangler deploy` uploads `public/`.
+
+Daily #1 is 1 January 2026 (`EPOCH` in `public/js/app.v1.js`). Answers come from `ANSWERS` in order. Once the list runs out, each later pass uses a new seeded shuffle, so every player still gets the same word.
 
 ## Updating files
 
-CSS, JS, icons and the manifest have a version number in their name, like `app.v1.js`. When you change one, rename it to the next version (`app.v2.js`), update the references to it in `index.html` and `sw.js`, and bump `VERSION` in `sw.js`. That way browsers and GitHub Pages never serve a stale copy.
+CSS, JS, icons and the manifest have a version number in their name, like `app.v1.js`. When you change one, rename it to the next version (`app.v2.js`), update the references to it in `index.html`, `sw.js` and `_headers`, and bump `VERSION` in `sw.js`. That way browsers and GitHub Pages never serve a stale copy.
 
 Settings, stats and saved games are kept in `localStorage` under keys that start with `fiveletters:`, so they don't clash with other games on the same domain.
