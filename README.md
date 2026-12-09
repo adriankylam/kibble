@@ -1,4 +1,4 @@
-# Five Letters
+# Wordle
 
 A daily five-letter word game. Guess the hidden word in six tries. Green means the right letter in the right spot, yellow means the letter is in the word somewhere else, and grey means it isn't in the word.
 
