@@ -5,13 +5,9 @@
   Cache-Control: public, max-age=31536000, immutable
 /shared/*
   Cache-Control: public, max-age=31536000, immutable
-/icon.v1.svg
+/icons/*
   Cache-Control: public, max-age=31536000, immutable
-/icon-192.v1.png
-  Cache-Control: public, max-age=31536000, immutable
-/icon-512.v1.png
-  Cache-Control: public, max-age=31536000, immutable
-/manifest.v1.webmanifest
+/manifest.v2.webmanifest
   Cache-Control: public, max-age=31536000, immutable
 
 # The page and the service worker must always be checked for updates.
