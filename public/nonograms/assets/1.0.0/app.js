@@ -1,0 +1,498 @@
+// Nonograms page: puzzle list, board drawing, input, undo, saving and stats.
+// Rules and the solver are in nonogram.js; the picture pack is in puzzles.js.
+(function () {
+  'use strict';
+
+  var PROGRESS = 'nonograms:progress', SOLVED = 'nonograms:solved', DAILY = 'nonograms:daily', PREFS = 'nonograms:prefs';
+  var EPOCH = new Date(2026, 0, 1); // Daily #1, same start as Fetch
+  var $ = function (s) { return document.querySelector(s); };
+  var listEl = $('#list'), playEl = $('#play'), boardEl = $('#board'), timerEl = $('#timer');
+
+  var store = (function () {
+    try { localStorage.setItem('nonograms:test', '1'); localStorage.removeItem('nonograms:test'); return localStorage; }
+    catch (e) { return null; }
+  })();
+  function read(key, fallback) {
+    if (!store) return fallback;
+    try { var v = JSON.parse(store.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; }
+  }
+  function write(key, value) { if (store) try { store.setItem(key, JSON.stringify(value)); } catch (e) { /* full */ } }
+
+  var progress = read(PROGRESS, {}), solvedTimes = read(SOLVED, {}), daily = read(DAILY, {}), prefs = read(PREFS, {});
+
+  var PACK = [];
+  NonogramPack.forEach(function (g) { g.puzzles.forEach(function (p) { PACK.push(Object.assign({ group: g.group }, p)); }); });
+  var byId = {};
+  PACK.forEach(function (p) { byId[p.id] = p; });
+
+  /* ---------- Days and generated puzzles ---------- */
+
+  function dayNumber(d) {
+    var a = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()), b = Date.UTC(EPOCH.getFullYear(), EPOCH.getMonth(), EPOCH.getDate());
+    return Math.floor((a - b) / 864e5) + 1;
+  }
+  function isoDate(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  // Weekdays get a 10×10, weekends a 15×15.
+  function dailyPuzzle(d) {
+    var n = dayNumber(d), size = d.getDay() === 0 || d.getDay() === 6 ? 15 : 10;
+    return { id: 'd-' + isoDate(d), name: 'Daily #' + n, rows: Nonogram.generate(size, size, Nonogram.seeded(n * 2654435761)), daily: n, date: isoDate(d) };
+  }
+  function randomPuzzle(size, seed) {
+    return { id: 'r-' + size + '-' + seed, name: size + '×' + size + ' random', rows: Nonogram.generate(size, size, Nonogram.seeded(seed)), random: size, seed: seed };
+  }
+
+  /* ---------- State of the open puzzle ---------- */
+
+  var cur = null; // { pz, w, h, sol, cl, grid, undo, redo, elapsed, startedAt, done }
+  var tool = 1, cursor = 0, tick = 0, cells = [], rowClueEls = [], colClueEls = [];
+
+  function open(pz) {
+    var p = Nonogram.parse(pz.rows), saved = progress[pz.id], grid;
+    grid = saved && saved.g && saved.g.length === p.w * p.h ? saved.g.split('').map(Number) : new Array(p.w * p.h).fill(0);
+    cur = {
+      pz: pz, w: p.w, h: p.h, sol: p.cells, cl: Nonogram.clues(p), grid: grid,
+      undo: [], redo: [], elapsed: saved ? saved.t || 0 : 0, startedAt: 0,
+      done: !!solvedTimes[pz.id] && grid.join('').replace(/2/g, '0') === p.cells.join(''),
+    };
+    cursor = 0;
+    listEl.hidden = true; playEl.hidden = false;
+    build(); render();
+    if (!cur.done) startClock();
+    showSolved(cur.done);
+    scrollTo(0, 0);
+    boardEl.focus({ preventScroll: true });
+  }
+
+  function close() {
+    if (cur) { stopClock(); saveProgress(); }
+    cur = null;
+    playEl.hidden = true; listEl.hidden = false;
+    renderList();
+  }
+
+  function saveProgress() {
+    if (!cur) return;
+    if (cur.startedAt) { cur.elapsed += Date.now() - cur.startedAt; cur.startedAt = cur.done ? 0 : Date.now(); }
+    var g = cur.grid.join('');
+    if (/^0*$/.test(g) && !cur.elapsed) delete progress[cur.pz.id];
+    else progress[cur.pz.id] = { g: g, t: cur.elapsed };
+    write(PROGRESS, progress);
+  }
+
+  function fmt(ms) {
+    var s = Math.floor(ms / 1000), m = Math.floor(s / 60), h = Math.floor(m / 60);
+    return (h ? h + ':' + String(m % 60).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0');
+  }
+  function elapsed() { return cur.elapsed + (cur.startedAt ? Date.now() - cur.startedAt : 0); }
+  function startClock() {
+    if (!cur || cur.startedAt || cur.done) return;
+    cur.startedAt = Date.now();
+    clearInterval(tick);
+    tick = setInterval(function () { timerEl.textContent = fmt(elapsed()); }, 500);
+  }
+  function stopClock() {
+    if (cur && cur.startedAt) { cur.elapsed += Date.now() - cur.startedAt; cur.startedAt = 0; }
+    clearInterval(tick);
+  }
+
+  /* ---------- Board ---------- */
+
+  function cellSize() {
+    var maxRow = Math.max.apply(null, cur.cl.rows.map(function (c) { return Math.max(1, c.length); }));
+    var maxCol = Math.max.apply(null, cur.cl.cols.map(function (c) { return Math.max(1, c.length); }));
+    var availW = Math.min(innerWidth - 36, 720), availH = innerHeight - (innerWidth <= 640 ? 210 : 280);
+    var size = Math.floor(Math.min((availW - 8) / (cur.w + maxRow * 0.62), Math.max(availH, 360) / (cur.h + maxCol * 0.62)));
+    return { cell: Math.max(18, Math.min(38, size)), maxRow: maxRow, maxCol: maxCol };
+  }
+
+  function build() {
+    var s = cellSize();
+    boardEl.style.setProperty('--cell', s.cell + 'px');
+    boardEl.style.setProperty('--w', cur.w);
+    boardEl.style.setProperty('--h', cur.h);
+    boardEl.style.setProperty('--row-clues', s.maxRow);
+    boardEl.style.setProperty('--col-clues', s.maxCol);
+    boardEl.textContent = '';
+    cells = []; rowClueEls = []; colClueEls = [];
+
+    var corner = document.createElement('div');
+    corner.className = 'corner';
+    corner.setAttribute('aria-hidden', 'true');
+    boardEl.appendChild(corner);
+
+    var colsEl = document.createElement('div');
+    colsEl.className = 'col-clues';
+    colsEl.setAttribute('aria-hidden', 'true');
+    cur.cl.cols.forEach(function (clue, c) {
+      var el = document.createElement('div');
+      el.className = 'clue col' + (c % 5 === 4 && c < cur.w - 1 ? ' edge' : '');
+      el.innerHTML = (clue.length ? clue : [0]).map(function (n) { return '<span>' + n + '</span>'; }).join('');
+      colsEl.appendChild(el); colClueEls.push(el);
+    });
+    boardEl.appendChild(colsEl);
+
+    var rowsEl = document.createElement('div');
+    rowsEl.className = 'row-clues';
+    rowsEl.setAttribute('aria-hidden', 'true');
+    cur.cl.rows.forEach(function (clue, r) {
+      var el = document.createElement('div');
+      el.className = 'clue row' + (r % 5 === 4 && r < cur.h - 1 ? ' edge' : '');
+      el.innerHTML = (clue.length ? clue : [0]).map(function (n) { return '<span>' + n + '</span>'; }).join('');
+      rowsEl.appendChild(el); rowClueEls.push(el);
+    });
+    boardEl.appendChild(rowsEl);
+
+    var grid = document.createElement('div');
+    grid.className = 'cells';
+    for (var r = 0; r < cur.h; r++) {
+      var rowEl = document.createElement('div');
+      rowEl.className = 'grow'; rowEl.setAttribute('role', 'row');
+      for (var c = 0; c < cur.w; c++) {
+        var el = document.createElement('div'), i = r * cur.w + c;
+        el.className = 'cell';
+        el.id = 'g' + i;
+        el.dataset.i = i;
+        el.setAttribute('role', 'gridcell');
+        if (c % 5 === 4 && c < cur.w - 1) el.classList.add('vr');
+        if (r % 5 === 4 && r < cur.h - 1) el.classList.add('hr');
+        rowEl.appendChild(el); cells.push(el);
+      }
+      grid.appendChild(rowEl);
+    }
+    boardEl.appendChild(grid);
+    $('#play-title').textContent = title();
+  }
+
+  function title() {
+    var pz = cur.pz;
+    if (pz.daily) return pz.name;
+    if (pz.random) return pz.name;
+    var n = PACK.indexOf(pz) + 1;
+    return cur.done ? pz.name : 'Puzzle ' + n + ' · ' + cur.w + '×' + cur.h;
+  }
+
+  function render() {
+    var g = cur.grid, w = cur.w, h = cur.h, r, c;
+    for (var i = 0; i < cells.length; i++) {
+      var cls = 'cell' + (g[i] === 1 ? ' on' : g[i] === 2 ? ' x' : '');
+      if ((i % w) % 5 === 4 && i % w < w - 1) cls += ' vr';
+      if (((i / w) | 0) % 5 === 4 && ((i / w) | 0) < h - 1) cls += ' hr';
+      if (i === cursor) cls += ' cursor';
+      if (cells[i].className !== cls && !cells[i].classList.contains('flash')) cells[i].className = cls;
+      cells[i].setAttribute('aria-label', 'Row ' + ((i / w | 0) + 1) + ', column ' + (i % w + 1) + ': ' + (g[i] === 1 ? 'filled' : g[i] === 2 ? 'crossed' : 'empty'));
+    }
+    for (r = 0; r < h; r++) rowClueEls[r].classList.toggle('done', Nonogram.lineDone(Nonogram.row(g, w, r), cur.cl.rows[r]));
+    for (c = 0; c < w; c++) colClueEls[c].classList.toggle('done', Nonogram.lineDone(Nonogram.col(g, w, h, c), cur.cl.cols[c]));
+    var cr = cursor / w | 0, cc = cursor % w;
+    rowClueEls.forEach(function (el, k) { el.classList.toggle('hot', k === cr); });
+    colClueEls.forEach(function (el, k) { el.classList.toggle('hot', k === cc); });
+    boardEl.setAttribute('aria-activedescendant', 'g' + cursor);
+    boardEl.classList.toggle('done', cur.done);
+    timerEl.textContent = fmt(elapsed());
+    $('#undo').disabled = !cur.undo.length || cur.done;
+    $('#redo').disabled = !cur.redo.length || cur.done;
+    document.querySelectorAll('[data-tool]').forEach(function (b) { b.setAttribute('aria-checked', String(+b.dataset.tool === tool)); });
+  }
+
+  /* ---------- Changes, undo and winning ---------- */
+
+  function apply(changes) {
+    if (!changes.length || cur.done) return;
+    changes.forEach(function (ch) { cur.grid[ch[0]] = ch[2]; });
+    cur.undo.push(changes); cur.redo = [];
+    if (cur.undo.length > 500) cur.undo.shift();
+    startClock();
+    afterChange();
+  }
+  function afterChange() {
+    var filled = cur.grid.map(function (v) { return v === 1 ? 1 : 0; }).join('');
+    if (filled === cur.sol.join('')) win();
+    render(); saveProgress();
+  }
+  function undo() {
+    var ch = cur.undo.pop(); if (!ch || cur.done) return;
+    for (var k = ch.length - 1; k >= 0; k--) cur.grid[ch[k][0]] = ch[k][1];
+    cur.redo.push(ch); afterChange();
+  }
+  function redo() {
+    var ch = cur.redo.pop(); if (!ch || cur.done) return;
+    ch.forEach(function (x) { cur.grid[x[0]] = x[2]; });
+    cur.undo.push(ch); afterChange();
+  }
+
+  function win() {
+    stopClock();
+    cur.done = true;
+    for (var i = 0; i < cur.grid.length; i++) if (cur.grid[i] === 2) cur.grid[i] = 0;
+    var best = solvedTimes[cur.pz.id];
+    if (!best || cur.elapsed < best) solvedTimes[cur.pz.id] = cur.elapsed;
+    write(SOLVED, solvedTimes);
+    if (cur.pz.daily) {
+      var last = daily.last;
+      if (last !== cur.pz.daily) {
+        var today = dayNumber(new Date());
+        if (cur.pz.daily === today) {
+          daily.streak = last === today - 1 ? (daily.streak || 0) + 1 : 1;
+          daily.best = Math.max(daily.best || 0, daily.streak);
+          daily.last = today;
+        }
+        daily.count = (daily.count || 0) + 1;
+        write(DAILY, daily);
+      }
+    }
+    if (navigator.vibrate) navigator.vibrate([15, 30, 15]);
+    // Reveal: cells pop in a sweep from the top-left.
+    boardEl.classList.add('reveal');
+    cells.forEach(function (el, k) { el.style.setProperty('--d', ((k / cur.w | 0) + (k % cur.w)) * 18 + 'ms'); });
+    setTimeout(function () { boardEl.classList.remove('reveal'); }, 1400);
+    $('#play-title').textContent = title();
+    showSolved(true);
+    announce('Solved' + (cur.pz.daily || cur.pz.random ? '' : ': ' + cur.pz.name) + ', in ' + fmt(cur.elapsed));
+  }
+
+  function showSolved(on) {
+    $('#solved').hidden = !on;
+    $('#tools').hidden = on;
+    $('#hint').hidden = on;
+    if (!on) return;
+    var pz = cur.pz, t = solvedTimes[pz.id];
+    $('#solved-title').textContent = pz.daily ? 'Daily #' + pz.daily + ' solved' : pz.random ? 'Solved' : 'It’s ' + article(pz.name) + '!';
+    var sub = 'Time ' + fmt(cur.elapsed || t || 0);
+    if (t && cur.elapsed > t) sub += ' · best ' + fmt(t);
+    if (pz.daily && daily.streak && daily.last === dayNumber(new Date())) sub += ' · ' + daily.streak + '-day streak';
+    $('#solved-sub').textContent = sub;
+    var next = nextPuzzle();
+    $('#next').textContent = pz.random ? 'Another one' : next ? 'Next puzzle' : 'All puzzles';
+  }
+  function article(name) {
+    if (/^(Pine|Kibble)/.test(name)) return 'a ' + name.toLowerCase();
+    return (/^[AEIOU]/.test(name) ? 'an ' : 'a ') + name.toLowerCase();
+  }
+  function nextPuzzle() {
+    if (cur.pz.random) return null;
+    var start = cur.pz.daily ? -1 : PACK.indexOf(cur.pz);
+    for (var k = start + 1; k < PACK.length; k++) if (!solvedTimes[PACK[k].id]) return PACK[k];
+    for (k = 0; k < PACK.length; k++) if (!solvedTimes[PACK[k].id]) return PACK[k];
+    return null;
+  }
+
+  function check() {
+    var wrong = [];
+    for (var i = 0; i < cur.grid.length; i++) {
+      if ((cur.grid[i] === 1 && !cur.sol[i]) || (cur.grid[i] === 2 && cur.sol[i])) wrong.push(i);
+    }
+    wrong.forEach(function (i) {
+      cells[i].classList.add('flash');
+      setTimeout(function () { cells[i].classList.remove('flash'); render(); }, 1600);
+    });
+    var msg = wrong.length ? wrong.length + ' mistake' + (wrong.length > 1 ? 's' : '') + ' (marked in red)' : 'No mistakes so far';
+    toast(msg);
+    announce(msg);
+  }
+
+  var toastTimer = 0;
+  function toast(text) {
+    var el = $('#toast');
+    if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; document.body.appendChild(el); }
+    el.textContent = text; el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 1800);
+  }
+  function announce(t) { $('#announce').textContent = t; }
+
+  /* ---------- Pointer input: tap, drag in a straight line ---------- */
+
+  var stroke = null; // { start, paint, target, axis, last, changes:{i:[i,old,new]} }
+  function cellAt(x, y) {
+    var el = document.elementFromPoint(x, y);
+    el = el && el.closest && el.closest('.cell');
+    return el && boardEl.contains(el) ? +el.dataset.i : -1;
+  }
+  function paintCell(i) {
+    if (i < 0 || stroke.changes[i]) return;
+    var v = cur.grid[i], next;
+    if (stroke.paint === 0) { if (v !== stroke.target) return; next = 0; }  // erasing only clears that kind
+    else { if (v !== 0) return; next = stroke.paint; }                      // painting only fills empties
+    stroke.changes[i] = [i, v, next];
+    cur.grid[i] = next;
+  }
+  function paintTo(i) {
+    if (i < 0) return;
+    var w = cur.w, sr = stroke.start / w | 0, sc = stroke.start % w, r = i / w | 0, c = i % w;
+    if (!stroke.axis && i !== stroke.start) stroke.axis = Math.abs(r - sr) > Math.abs(c - sc) ? 'v' : 'h';
+    if (stroke.axis === 'h') r = sr; else if (stroke.axis === 'v') c = sc;
+    var a, b, k;
+    if (stroke.axis === 'h') { a = Math.min(sc, c); b = Math.max(sc, c); for (k = a; k <= b; k++) paintCell(sr * w + k); }
+    else if (stroke.axis === 'v') { a = Math.min(sr, r); b = Math.max(sr, r); for (k = a; k <= b; k++) paintCell(k * w + sc); }
+    cursor = r * w + c;
+    render();
+  }
+  boardEl.addEventListener('pointerdown', function (e) {
+    if (!cur || cur.done) return;
+    var i = cellAt(e.clientX, e.clientY);
+    if (i < 0 || (e.button !== 0 && e.button !== 2)) return;
+    e.preventDefault();
+    var target = e.button === 2 || e.ctrlKey ? 2 : tool;
+    stroke = { start: i, target: target, paint: cur.grid[i] === target ? 0 : target, axis: null, changes: {} };
+    boardEl.setPointerCapture(e.pointerId);
+    paintCell(i);
+    cursor = i;
+    render();
+  });
+  boardEl.addEventListener('pointermove', function (e) {
+    if (stroke) paintTo(cellAt(e.clientX, e.clientY));
+  });
+  function endStroke() {
+    if (!stroke) return;
+    var list = Object.keys(stroke.changes).map(function (k) { return stroke.changes[k]; });
+    // The cells already hold their new values; restore and apply as one undo step.
+    list.forEach(function (ch) { cur.grid[ch[0]] = ch[1]; });
+    stroke = null;
+    apply(list);
+    render();
+  }
+  boardEl.addEventListener('pointerup', endStroke);
+  boardEl.addEventListener('pointercancel', endStroke);
+  boardEl.addEventListener('lostpointercapture', endStroke);
+  boardEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  /* ---------- Keyboard ---------- */
+
+  boardEl.addEventListener('keydown', function (e) {
+    if (!cur || e.altKey || e.metaKey || e.ctrlKey) return;
+    var w = cur.w, r = cursor / w | 0, c = cursor % w, k = e.key;
+    var moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+    if (moves[k]) {
+      r = (r + moves[k][0] + cur.h) % cur.h; c = (c + moves[k][1] + w) % w;
+      cursor = r * w + c;
+      render();
+    } else if (k === ' ' || k === 'Enter') setCell(cursor, cur.grid[cursor] === 1 ? 0 : 1);
+    else if (k === 'x' || k === 'X') setCell(cursor, cur.grid[cursor] === 2 ? 0 : 2);
+    else if (k === 'Backspace' || k === 'Delete') setCell(cursor, 0);
+    else return;
+    e.preventDefault();
+  });
+  function setCell(i, v) { if (cur.grid[i] !== v) apply([[i, cur.grid[i], v]]); }
+
+  document.addEventListener('keydown', function (e) {
+    if (!cur || e.altKey || document.querySelector('dialog[open]')) return;
+    if (e.target.closest && e.target.closest('input, textarea, select')) return;
+    var k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+    if (k === 'z' && !e.shiftKey) undo();
+    else if (k === 'y' || (k === 'z' && e.shiftKey)) redo();
+    else if (!mod && k === 'c' && !cur.done) check();
+    else if (k === 'escape') { location.hash = ''; }
+    else return;
+    e.preventDefault();
+  });
+
+  /* ---------- Buttons ---------- */
+
+  document.querySelectorAll('[data-tool]').forEach(function (b) {
+    b.addEventListener('click', function () { tool = +b.dataset.tool; prefs.tool = tool; write(PREFS, prefs); render(); });
+  });
+  $('#undo').addEventListener('click', undo);
+  $('#redo').addEventListener('click', redo);
+  $('#check').addEventListener('click', check);
+  $('#restart').addEventListener('click', function () {
+    var ch = [];
+    cur.grid.forEach(function (v, i) { if (v) ch.push([i, v, 0]); });
+    if (ch.length) { apply(ch); toast('Cleared. Undo brings it back.'); }
+  });
+  $('#next').addEventListener('click', function () {
+    if (cur.pz.random) { location.hash = 'random/' + cur.pz.random; route(true); return; }
+    var n = nextPuzzle();
+    location.hash = n ? 'p/' + n.id : '';
+  });
+  if (prefs.tool === 2) tool = 2;
+  if (matchMedia('(pointer: coarse)').matches) {
+    $('#hint').textContent = 'Drag to fill several cells at once. Switch to Cross to mark cells you know are empty.';
+  }
+
+  /* ---------- Puzzle list ---------- */
+
+  function thumb(rows, grid, solved) {
+    var h = rows.length, w = rows[0].length, rects = '';
+    for (var r = 0; r < h; r++) for (var c = 0; c < w; c++) {
+      var on = solved ? rows[r][c] === '#' : grid && grid[r * w + c] === '1';
+      if (on) rects += '<rect x="' + c + '" y="' + r + '" width="1.02" height="1.02"/>';
+    }
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" class="' + (solved ? 'solved' : 'partial') + '">' + rects + '</svg>';
+  }
+
+  function renderList() {
+    var today = new Date(), d = dailyPuzzle(today), dSolved = solvedTimes[d.id], dProg = progress[d.id];
+    $('#daily-sub').textContent = d.name + ' · ' + d.rows.length + '×' + d.rows.length + (dSolved ? ' · solved in ' + fmt(dSolved) : dProg ? ' · in progress' : '');
+    $('#daily-thumb').innerHTML = dSolved ? thumb(d.rows, null, true) : dProg ? thumb(d.rows, dProg.g, false) : '<span class="q">' + d.rows.length + '</span>';
+    var streak = daily.last >= dayNumber(today) - 1 ? daily.streak || 0 : 0;
+    $('#daily-badge').textContent = streak > 1 ? streak + '-day streak' : dSolved ? 'Done' : 'New';
+    $('#daily-card').classList.toggle('is-done', !!dSolved);
+
+    var html = '', solvedCount = 0;
+    NonogramPack.forEach(function (g) {
+      var done = g.puzzles.filter(function (p) { return solvedTimes[p.id]; }).length;
+      solvedCount += done;
+      html += '<section class="group"><h2>' + g.group + ' <small>' + g.size + ' · ' + done + ' of ' + g.puzzles.length + '</small></h2><div class="tiles">';
+      g.puzzles.forEach(function (p) {
+        var n = PACK.indexOf(byId[p.id]) + 1, s = solvedTimes[p.id], pr = progress[p.id];
+        var inner = s ? thumb(p.rows, null, true) : pr && /1/.test(pr.g) ? thumb(p.rows, pr.g, false) : '<span class="q">?</span>';
+        var label = s ? p.name + ', solved in ' + fmt(s) : 'Puzzle ' + n + (pr ? ', in progress' : '');
+        html += '<a class="tile' + (s ? ' is-done' : pr ? ' is-started' : '') + '" href="#p/' + p.id + '" aria-label="' + label + '">' +
+          '<span class="thumb">' + inner + '</span><span class="name">' + (s ? p.name : '#' + n) + '</span></a>';
+      });
+      html += '</div></section>';
+    });
+    $('#groups').innerHTML = html;
+    $('#list-stats').textContent = solvedCount + ' of ' + PACK.length + ' pictures solved' + (daily.count ? ' · ' + daily.count + ' daily puzzle' + (daily.count > 1 ? 's' : '') : '') + (daily.best > 1 ? ' · best streak ' + daily.best + ' days' : '');
+  }
+
+  /* ---------- Routing: #p/<id>, #daily, #daily/<yyyy-mm-dd>, #random/<size> ---------- */
+
+  function route(fresh) {
+    var h = decodeURIComponent(location.hash.slice(1)), m;
+    if (cur) { stopClock(); saveProgress(); }
+    if ((m = /^p\/(.+)$/.exec(h)) && byId[m[1]]) return open(byId[m[1]]);
+    if (h === 'daily') return open(dailyPuzzle(new Date()));
+    if ((m = /^daily\/(\d{4})-(\d{2})-(\d{2})$/.exec(h))) {
+      var d = new Date(+m[1], +m[2] - 1, +m[3]);
+      if (d <= new Date() && dayNumber(d) >= 1) return open(dailyPuzzle(d));
+    }
+    if ((m = /^random\/(5|10|15)$/.exec(h))) {
+      var size = +m[1], last = prefs['random' + size];
+      // Keep the unfinished random grid; make a new one once it's solved (or on "Another one").
+      if (fresh === true || !last || solvedTimes['r-' + size + '-' + last]) {
+        if (last) { delete progress['r-' + size + '-' + last]; delete solvedTimes['r-' + size + '-' + last]; }
+        last = prefs['random' + size] = Math.floor(Math.random() * 2147483647) + 1;
+        write(PREFS, prefs); write(SOLVED, solvedTimes); write(PROGRESS, progress);
+      }
+      return open(randomPuzzle(size, last));
+    }
+    if (h) history.replaceState(null, '', location.pathname + location.search);
+    close();
+  }
+  addEventListener('hashchange', function () { route(false); });
+
+  var resizeTimer = 0;
+  addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { if (cur) { build(); render(); } }, 150);
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (!cur) return;
+    if (document.hidden) { stopClock(); saveProgress(); } else startClock();
+  });
+  addEventListener('pagehide', function () { if (cur) saveProgress(); });
+
+  route(false);
+
+  // For tests in the browser console.
+  window.__nonograms = {
+    get current() { return cur; },
+    solveAllButOne: function () { // fills every solution cell but the last
+      var last = cur.sol.lastIndexOf(1), ch = [];
+      cur.sol.forEach(function (v, i) { if (v && i !== last && cur.grid[i] !== 1) ch.push([i, cur.grid[i], 1]); });
+      apply(ch); return last;
+    },
+    dailyPuzzle: dailyPuzzle,
+  };
+})();
