@@ -40,7 +40,9 @@ const save = (key, value) => {
 }
 
 const isFirstVisit = localStorage.getItem(STORE + 'settings') === null && localStorage.getItem(STORE + 'games') === null
-const settings = { hard: false, theme: 'system', contrast: false, ...load('settings', {}) }
+// The theme lives in shared/mini.*.js (window.MiniTheme); an old saved theme is migrated from here once.
+const settings = { hard: false, contrast: false, ...load('settings', {}) }
+delete settings.theme
 // Daily games by puzzle number: { guesses: [], hard, result: 'won' | 'lost' | undefined, late: true if played on a later day }
 const games = load('games', {})
 const stats = {
@@ -450,8 +452,7 @@ document.addEventListener('keydown', (e) => {
 /* ---------- Share ---------- */
 
 const share = async () => {
-  const dark = document.documentElement.dataset.theme === 'dark' ||
-    (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+  const dark = window.MiniTheme ? MiniTheme.resolved() === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
   const emoji = {
     correct: settings.contrast ? '🟧' : '🟩',
     present: settings.contrast ? '🟦' : '🟨',
@@ -567,20 +568,21 @@ $('#btn-settings').addEventListener('click', () => {
 
 /* ---------- Settings ---------- */
 
-const applyTheme = () => {
+const applyContrast = () => {
   const root = document.documentElement
-  if (settings.theme === 'system') delete root.dataset.theme
-  else root.dataset.theme = settings.theme
   if (settings.contrast) root.dataset.contrast = 'high'
   else delete root.dataset.contrast
-  const dark = settings.theme === 'dark' || (settings.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
-  for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = dark ? '#111827' : '#f5f7fa'
+}
+const showTheme = () => {
+  const mode = window.MiniTheme ? MiniTheme.get() : 'system'
+  document.querySelector(`input[name="theme"][value="${mode}"]`).checked = true
 }
 const saveSettings = () => save('settings', settings)
 
 $('#set-hard').checked = settings.hard
 $('#set-contrast').checked = settings.contrast
-document.querySelector(`input[name="theme"][value="${settings.theme}"]`).checked = true
+showTheme()
+document.addEventListener('mini:theme', showTheme)
 
 $('#set-hard').addEventListener('change', (e) => {
   if (e.target.checked && game.guesses.length > 0 && !game.result) {
@@ -594,16 +596,11 @@ $('#set-hard').addEventListener('change', (e) => {
 $('#set-contrast').addEventListener('change', (e) => {
   settings.contrast = e.target.checked
   saveSettings()
-  applyTheme()
+  applyContrast()
 })
 for (const r of document.querySelectorAll('input[name="theme"]')) {
-  r.addEventListener('change', () => {
-    settings.theme = r.value
-    saveSettings()
-    applyTheme()
-  })
+  r.addEventListener('change', () => { if (window.MiniTheme) MiniTheme.set(r.value) })
 }
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme)
 
 /* ---------- Past days calendar ---------- */
 
@@ -732,7 +729,7 @@ if ('serviceWorker' in navigator && isSecureContext) {
 
 /* ---------- Start ---------- */
 
-applyTheme()
+applyContrast()
 buildKeyboard()
 fromHash()
 if (isFirstVisit) {
