@@ -1,4 +1,4 @@
-/* Kibble 1.0.0: bits shared by the three games (Words, 2048, Sudoku).
+/* Kibble 1.0.0: bits shared by the three games (Fetch, 2048, Sudoku).
  * Loaded as a classic script in each page's <head>, before the game's own
  * scripts, so a move from an old address finishes before a game reads storage.
  *

@@ -1,12 +1,12 @@
 # Kibble
 
-Three small games in one app: **Words** (a daily five-letter word game, the front page), **2048** and **Sudoku**. A switch at the top moves between them.
+Three small games in one app: **Fetch** (a daily five-letter word game, the front page), **2048** and **Sudoku**. A switch at the top moves between them.
 
 Plain HTML, CSS and JavaScript. There's no build step and nothing to install.
 
 ## The games
 
-- **Words** (`/`): guess the hidden five-letter word in six tries. One word a day for everyone, plus Practice and Past days, stats and streaks, share grid, hard mode and a high-contrast option. This was Five Letters, at wordle.adrianlam.com.
+- **Fetch** (`/`): guess the hidden five-letter word in six tries. One word a day for everyone, plus Practice and Past days, stats and streaks, share grid, hard mode and a high-contrast option. This was Five Letters, at wordle.adrianlam.com.
 - **2048** (`/2048/`): slide tiles, merge matching numbers and reach 2048. Was 2048.adrianlam.com (repo `2048`).
 - **Sudoku** (`/sudoku/`): easy, medium and hard boards, with the game saved as you go. Was sudoku.adrianlam.com (repo `sudoku`).
 
@@ -24,7 +24,7 @@ Then open http://localhost:8000. To run it the way Cloudflare does, use `npx wra
 
 | Path | What it is |
 | --- | --- |
-| `public/index.html`, `css/`, `js/` | Words |
+| `public/index.html`, `css/`, `js/` | Fetch |
 | `public/2048/` | 2048 (`assets/<version>/`: rules in `game.js`, page code in `app.js`) |
 | `public/sudoku/` | Sudoku (`assets/<version>/`: boards in `boards.js`, page code in `app.js`) |
 | `public/common/kibble.*` | The shared Kibble header (brand and game switch), the move from the old addresses, and service worker registration |
@@ -40,7 +40,7 @@ The site is the Cloudflare Worker `kibble` (static assets only, no Worker script
 
 ## Saved games and the old addresses
 
-Saved data stays under the keys each game always used, so nothing clashes: `fiveletters:*` (Words), `2048:game` and `2048:best`, `sudoku`, and `mini:theme` for the theme.
+Saved data stays under the keys each game always used, so nothing clashes: `fiveletters:*` (Fetch), `2048:game` and `2048:best`, `sudoku`, and `mini:theme` for the theme.
 
 Browsers keep saved data per address, so moving to a new domain would lose stats. While wordle.*, 2048.* and sudoku.adrianlam.com are attached to this same Worker, `common/kibble.*.js` on those addresses packs the keys above into the URL fragment (never sent to a server) and goes to the same game on kibble.adrianlam.com, which copies in any key it doesn't already have. After a few months, the old addresses can become plain 301 redirects.
 
@@ -48,7 +48,7 @@ Browsers keep saved data per address, so moving to a new domain would lose stats
 
 CSS, JS, icons and the manifest have a version in their name or path, like `app.v3.js` or `assets/1.1.0/`. When you change one, give it the next version, update the references in the pages, `sw.js` and `_headers`, and bump `VERSION` in `sw.js`.
 
-Words: Daily #1 is 1 January 2026 (`EPOCH` in `public/js/app.v3.js`). Answers come from `ANSWERS` in order; once the list runs out, each later pass uses a new seeded shuffle, so every player still gets the same word.
+Fetch: Daily #1 is 1 January 2026 (`EPOCH` in `public/js/app.v3.js`). Answers come from `ANSWERS` in order; once the list runs out, each later pass uses a new seeded shuffle, so every player still gets the same word.
 
 ## Tests on every push
 
@@ -56,4 +56,4 @@ Words: Daily #1 is 1 January 2026 (`EPOCH` in `public/js/app.v3.js`). Answers co
 
 ## Licence
 
-Words: see `LICENSE`. 2048 and Sudoku keep the licences from their own repos, in `licenses/`.
+Fetch: see `LICENSE`. 2048 and Sudoku keep the licences from their own repos, in `licenses/`.

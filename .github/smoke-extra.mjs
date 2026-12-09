@@ -2,11 +2,11 @@
 //   - every page shows the Kibble header with the right game marked;
 //   - the switch links go to the other games;
 //   - (once) moving from an old address carries saved games over, keeps the
-//     Words hash route, and never overwrites data already on the new address.
+//     Fetch hash route, and never overwrites data already on the new address.
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 
-const NAMES = { '': 'Words', '2048/': '2048', 'sudoku/': 'Sudoku' };
+const NAMES = { '': 'Fetch', '2048/': '2048', 'sudoku/': 'Sudoku' };
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png',
   '.ico': 'image/x-icon', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json' };
 const root = resolve(process.argv[2] || 'public');
@@ -29,7 +29,7 @@ export default async function (page, { name, colorScheme, pagePath, fail }) {
   if (!/flex/.test(shown)) fail(`Kibble header is unstyled (${shown})`);
 
   if (name !== 'desktop' || colorScheme !== 'light') return;
-  const next = pagePath === '' ? '2048' : 'Words';
+  const next = pagePath === '' ? '2048' : 'Fetch';
   await page.locator('.kb-switch a', { hasText: next }).click();
   await page.waitForLoadState('networkidle');
   if ((await page.locator('.kb-switch a[aria-current="page"]').textContent()) !== next) fail(`switch link to ${next} did not open it`);
@@ -42,7 +42,7 @@ export default async function (page, { name, colorScheme, pagePath, fail }) {
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
 
-  // Saved games on the old Words and 2048 addresses.
+  // Saved games on the old Fetch and 2048 addresses.
   await p.goto('https://wordle.adrianlam.com/__blank__');
   await p.evaluate(() => {
     localStorage.setItem('fiveletters:stats', '{"played":42,"streak":7}');
@@ -63,7 +63,7 @@ export default async function (page, { name, colorScheme, pagePath, fail }) {
     settings: localStorage.getItem('fiveletters:settings'), theme: localStorage.getItem('mini:theme'),
     unrelated: localStorage.getItem('unrelated'), dataTheme: document.documentElement.dataset.theme }));
   if (got.url !== 'https://kibble.adrianlam.com/#practice') fail(`move from wordle.* ended at ${got.url}`);
-  if (got.stats !== '{"played":42,"streak":7}') fail(`Words stats not carried over: ${got.stats}`);
+  if (got.stats !== '{"played":42,"streak":7}') fail(`Fetch stats not carried over: ${got.stats}`);
   if (got.settings !== '{"hard":false}') fail(`existing data was overwritten: ${got.settings}`);
   if (got.theme !== 'dark' || got.dataTheme !== 'dark') fail(`theme not carried over: ${got.theme}/${got.dataTheme}`);
   if (got.unrelated !== null) fail('a key outside the games was copied');

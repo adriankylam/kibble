@@ -1,5 +1,5 @@
 /* Kibble 1.0.0: the header the three games share (brand and the
-   Words / 2048 / Sudoku switch), so moving between them doesn't shift anything.
+   Fetch / 2048 / Sudoku switch), so moving between them doesn't shift anything.
    Loaded after each game's own stylesheet. Colours come from shared/mini.*.css.
    Selectors are prefixed with .kb- so the games' own rules (button, h1, header)
    don't reach in. */

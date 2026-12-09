@@ -44,7 +44,7 @@ self.addEventListener('fetch', (e) => {
   }
 
   // Pages are cached under their folder ("/", "/2048/", "/sudoku/"); an
-  // unknown path falls back to Words when offline.
+  // unknown path falls back to Fetch when offline.
   const page = req.mode === 'navigate'
     ? (PAGES.find((p) => url.pathname.startsWith(p)) || '/')
     : null
