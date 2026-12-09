@@ -23,7 +23,7 @@ Any static file server pointed at `public/` works. For example:
 npm start   # same as: python3 -m http.server 8000 --directory public
 ```
 
-Then open http://localhost:8000. To run it the way Cloudflare does, use `npx wrangler dev`. Opening `index.html` straight from disk won't work, because browsers block JavaScript modules on `file://`.
+Then open http://localhost:8000. To run it the way Cloudflare does, use `npx wrangler pages dev`. Opening `index.html` straight from disk won't work, because browsers block JavaScript modules on `file://`.
 
 ## Files
 
@@ -35,11 +35,11 @@ Then open http://localhost:8000. To run it the way Cloudflare does, use `npx wra
 | `public/js/words.v1.js` | Answer words in play order, and the other accepted guesses |
 | `public/sw.js` | Offline cache |
 | `public/_headers` | Cache rules on Cloudflare: versioned files are kept for a year, the page and `sw.js` are always rechecked |
-| `wrangler.jsonc` | Cloudflare Worker config, which serves `public/` as it is |
+| `wrangler.jsonc` | Cloudflare Pages config, which publishes `public/` as it is |
 
 ## Deploying
 
-The site is a Cloudflare Worker named `wordle`, connected to this repo with Workers Builds. Every push to `main` deploys. The build command `npm run build` does nothing, since there's nothing to build, and `npx wrangler deploy` uploads `public/`.
+The site is the Cloudflare Pages project `wordle`, connected to this repo. Every push to `main` deploys. `wrangler.jsonc` tells Pages to publish `public/`. The build command `npm run build` only copies `public/` to `build/`, for setups that still publish `build/`.
 
 Daily #1 is 1 January 2026 (`EPOCH` in `public/js/app.v1.js`). Answers come from `ANSWERS` in order. Once the list runs out, each later pass uses a new seeded shuffle, so every player still gets the same word.
 

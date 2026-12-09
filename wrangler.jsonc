@@ -1,9 +1,7 @@
-// Cloudflare Worker that serves the static files in public/. There is no build step.
+// Cloudflare Pages config. The site is the static files in public/; there is nothing to build.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "wordle",
   "compatibility_date": "2026-12-01",
-  "assets": {
-    "directory": "./public"
-  }
+  "pages_build_output_dir": "./public"
 }
