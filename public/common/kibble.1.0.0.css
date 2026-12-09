@@ -1,0 +1,36 @@
+/* Kibble 1.0.0: the header the three games share (brand and the
+   Words / 2048 / Sudoku switch), so moving between them doesn't shift anything.
+   Loaded after each game's own stylesheet. Colours come from shared/mini.*.css.
+   Selectors are prefixed with .kb- so the games' own rules (button, h1, header)
+   don't reach in. */
+
+.kb-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; max-width: 520px; margin: 0 auto; padding: 10px 12px 2px;
+  box-sizing: border-box; flex: none;
+}
+.kb-head .kb-brand {
+  display: inline-flex; align-items: center; gap: 9px;
+  color: var(--mini-text); text-decoration: none;
+  font: 700 18px/1.2 var(--mini-font); letter-spacing: -0.01em;
+}
+.kb-head .kb-brand img { width: 28px; height: 28px; border-radius: 7px; flex: none; }
+
+.kb-switch {
+  display: inline-flex; gap: 2px; padding: 3px;
+  border: 1px solid var(--mini-line); border-radius: 10px; background: var(--mini-surface);
+}
+.kb-switch a {
+  padding: 5px 12px; border-radius: 7px; font: 600 13px/1.4 var(--mini-font);
+  color: var(--mini-muted); text-decoration: none; white-space: nowrap;
+}
+.kb-switch a:hover { color: var(--mini-text); background: var(--mini-bg); }
+.kb-switch a[aria-current="page"] { color: var(--mini-text); background: var(--mini-bg); box-shadow: inset 0 0 0 1px var(--mini-line); }
+.kb-switch a:focus-visible, .kb-head .kb-brand:focus-visible { outline: 2px solid var(--mini-accent); outline-offset: 2px; }
+
+@media (max-width: 640px) {
+  .kb-head { padding-top: max(8px, env(safe-area-inset-top)); }
+}
+@media (max-width: 360px) {
+  .kb-head .kb-brand span { display: none; }
+}

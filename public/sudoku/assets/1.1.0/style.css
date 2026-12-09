@@ -1,0 +1,129 @@
+:root {
+  --ink: var(--mini-text);
+  --muted: var(--mini-muted);
+  --line: #cbd2d9;
+  --bg: var(--mini-bg);
+  --surface: var(--mini-surface);
+  --accent: var(--mini-accent);
+  --peer: #eef2f8;
+  --same: #d6e2fb;
+  --error: #d64545;
+  --solved: #edf8ef;
+  --success: #2f8132;
+  --size: min(92vw, 450px);
+}
+
+/* Dark board colours. The tokens switch on their own; these are sudoku's. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ink: #d7dce3; --line: #343b46; --peer: #1f2631; --same: #26385a;
+    --error: #f07171; --solved: #183024; --success: #5fcf7d;
+  }
+}
+:root[data-theme="dark"] {
+  --ink: #d7dce3; --line: #343b46; --peer: #1f2631; --same: #26385a;
+  --error: #f07171; --solved: #183024; --success: #5fcf7d;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--mini-font);
+}
+
+main {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1.5rem 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* Menu */
+#menu { width: min(92vw, 320px); text-align: center; }
+h1 { margin: 0; font-size: 2.5rem; font-weight: 700; letter-spacing: 0.02em; }
+.hint { margin: 0.5rem 0 1.5rem; color: var(--muted); }
+.buttons { display: grid; gap: 0.75rem; }
+.buttons button {
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--mini-radius);
+  background: var(--surface);
+  font-size: 1.1rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.buttons button:hover { border-color: var(--accent); box-shadow: 0 2px 8px rgb(0 0 0 / 0.06); }
+.buttons button.primary { background: var(--accent); border-color: var(--accent); color: var(--mini-accent-text); }
+[hidden] { display: none !important; }
+
+/* Game header */
+#game > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: var(--size);
+  margin-bottom: 0.75rem;
+  color: var(--muted);
+}
+.link { border: 0; background: none; padding: 0; color: var(--accent); }
+#level { text-transform: capitalize; }
+#timer { font-variant-numeric: tabular-nums; }
+
+/* Board */
+#board {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  width: var(--size);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: var(--mini-shadow);
+}
+#board input {
+  width: 100%;
+  aspect-ratio: 1;
+  min-width: 0;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 0;
+  background: var(--surface);
+  color: var(--accent);
+  font: inherit;
+  font-size: calc(var(--size) / 16);
+  text-align: center;
+  caret-color: transparent;
+  outline: none;
+}
+#board input:nth-child(9n) { border-right: 0; }
+#board input.box-right { border-right: 2px solid var(--ink); }
+#board input.box-bottom { border-bottom: 2px solid var(--ink); }
+#board input:nth-last-child(-n + 9) { border-bottom: 0; }
+#board input.given { color: var(--ink); font-weight: 600; }
+#board input.peer { background: var(--peer); }
+#board input.same { background: var(--same); }
+#board input:focus { background: var(--same); box-shadow: inset 0 0 0 2px var(--accent); }
+#board input.conflict { color: var(--error); }
+#board.solved input { background: var(--solved); box-shadow: none; }
+
+#message {
+  margin: 1rem 0 0;
+  text-align: center;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--success);
+}

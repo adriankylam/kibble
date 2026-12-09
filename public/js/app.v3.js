@@ -1,6 +1,6 @@
 import { ANSWERS, GUESSES } from './words.v1.js'
 
-const GAME_NAME = 'Five Letters'
+const GAME_NAME = 'Kibble Words'
 const LEN = 5
 const ROWS = 6
 // Daily #1 is 1 January 2026. Months are 0-based in JS, so 0 is January.

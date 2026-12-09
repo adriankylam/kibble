@@ -1,55 +1,59 @@
-# Wordle
+# Kibble
 
-A daily five-letter word game. Guess the hidden word in six tries. Green means the right letter in the right spot, yellow means the letter is in the word somewhere else, and grey means it isn't in the word.
+Three small games in one app: **Words** (a daily five-letter word game, the front page), **2048** and **Sudoku**. A switch at the top moves between them.
 
 Plain HTML, CSS and JavaScript. There's no build step and nothing to install.
 
-## Features
+## The games
 
-- **Daily word:** one word a day for everyone. The next word arrives at local midnight, even if the page is left open.
-- **Stats:** games played, win rate, current and best streak, and how many guesses each win took. A streak ends if you miss a day.
-- **Share:** copies an emoji grid of your game, or opens the share sheet on phones.
-- **Practice:** as many random words as you like. These don't count toward your stats.
-- **Past days:** a calendar of every earlier daily word, marked solved, missed or started.
-- **Hard mode:** every hint you find must be used in later guesses.
-- **Themes:** light, dark or follow your device (from the bar at the top or in settings), plus a high-contrast option with orange and blue tiles.
-- **Installable:** add it to your home screen, and it works offline.
+- **Words** (`/`): guess the hidden five-letter word in six tries. One word a day for everyone, plus Practice and Past days, stats and streaks, share grid, hard mode and a high-contrast option. This was Five Letters, at wordle.adrianlam.com.
+- **2048** (`/2048/`): slide tiles, merge matching numbers and reach 2048. Was 2048.adrianlam.com (repo `2048`).
+- **Sudoku** (`/sudoku/`): easy, medium and hard boards, with the game saved as you go. Was sudoku.adrianlam.com (repo `sudoku`).
+
+The whole app installs to the home screen as one app and works offline.
 
 ## Run it locally
-
-Any static file server pointed at `public/` works. For example:
 
 ```bash
 npm start   # same as: python3 -m http.server 8000 --directory public
 ```
 
-Then open http://localhost:8000. To run it the way Cloudflare does, use `npx wrangler pages dev`. Opening `index.html` straight from disk won't work, because browsers block JavaScript modules on `file://`.
+Then open http://localhost:8000. To run it the way Cloudflare does, use `npx wrangler dev`.
 
 ## Files
 
-| File | What it does |
+| Path | What it is |
 | --- | --- |
-| `public/index.html` | Page layout and dialogs |
-| `public/css/style.v3.css` | All styles, including the dark and high-contrast tile colours |
-| `public/js/app.v2.js` | Game logic, stats, the calendar and settings |
+| `public/index.html`, `css/`, `js/` | Words |
+| `public/2048/` | 2048 (`assets/<version>/`: rules in `game.js`, page code in `app.js`) |
+| `public/sudoku/` | Sudoku (`assets/<version>/`: boards in `boards.js`, page code in `app.js`) |
+| `public/common/kibble.*` | The shared Kibble header (brand and game switch), the move from the old addresses, and service worker registration |
 | `public/shared/` | Site bar (hidden on phones), `?` keyboard shortcuts dialog, theme toggle and colours shared by all of Adrian's mini-apps. Copied from [mini-apps-shared](https://github.com/adriankylam/mini-apps-shared); don't edit here |
-| `public/js/words.v1.js` | Answer words in play order, and the other accepted guesses |
-| `public/sw.js` | Offline cache |
-| `public/_headers` | Cache rules on Cloudflare: versioned files are kept for a year, the page and `sw.js` are always rechecked |
-| `wrangler.jsonc` | Cloudflare Pages config, which publishes `public/` as it is |
+| `public/sw.js` | Offline cache for all three games |
+| `public/_headers` | Cache rules: versioned files are kept for a year, pages and `sw.js` are always rechecked |
+| `wrangler.jsonc` | Cloudflare Worker with static assets, serving `public/` as it is |
+| `tests/` | Unit tests (2048 rules) |
 
 ## Deploying
 
-The site is the Cloudflare Pages project `wordle`, connected to this repo. Every push to `main` deploys. `wrangler.jsonc` tells Pages to publish `public/`. The build command `npm run build` only copies `public/` to `build/`, for setups that still publish `build/`.
+The site is the Cloudflare Worker `kibble` (static assets only, no Worker script), built by Workers Builds from `main`. Workers Builds doesn't build other branches, so check a change with `npx wrangler deploy --dry-run`.
 
-Daily #1 is 1 January 2026 (`EPOCH` in `public/js/app.v2.js`). Answers come from `ANSWERS` in order. Once the list runs out, each later pass uses a new seeded shuffle, so every player still gets the same word.
+## Saved games and the old addresses
+
+Saved data stays under the keys each game always used, so nothing clashes: `fiveletters:*` (Words), `2048:game` and `2048:best`, `sudoku`, and `mini:theme` for the theme.
+
+Browsers keep saved data per address, so moving to a new domain would lose stats. While wordle.*, 2048.* and sudoku.adrianlam.com are attached to this same Worker, `common/kibble.*.js` on those addresses packs the keys above into the URL fragment (never sent to a server) and goes to the same game on kibble.adrianlam.com, which copies in any key it doesn't already have. After a few months, the old addresses can become plain 301 redirects.
 
 ## Updating files
 
-CSS, JS, icons and the manifest have a version number in their name, like `app.v1.js`. When you change one, rename it to the next version (`app.v2.js`), update the references to it in `index.html`, `sw.js` and `_headers`, and bump `VERSION` in `sw.js`. That way browsers and Cloudflare never serve a stale copy.
+CSS, JS, icons and the manifest have a version in their name or path, like `app.v3.js` or `assets/1.1.0/`. When you change one, give it the next version, update the references in the pages, `sw.js` and `_headers`, and bump `VERSION` in `sw.js`.
 
-The theme is kept under `mini:theme` (shared with the other mini-apps' code). Settings, stats and saved games are kept in `localStorage` under keys that start with `fiveletters:`, so they don't clash with other games on the same domain.
+Words: Daily #1 is 1 January 2026 (`EPOCH` in `public/js/app.v3.js`). Answers come from `ANSWERS` in order; once the list runs out, each later pass uses a new seeded shuffle, so every player still gets the same word.
 
 ## Tests on every push
 
-`.github/workflows/test.yml` runs on every push: the app's own tests, if it has any, then `.github/smoke.mjs`, which opens the page in headless Chrome at desktop and phone sizes, in light and dark, and fails on any console error. To run it locally: `npm install --no-save playwright-core` and `node .github/smoke.mjs <static folder>` (set `CHROME_PATH` if Chrome isn't in the usual place).
+`.github/workflows/test.yml` runs `npm test`, then `.github/smoke.mjs` on all three pages in headless Chrome (desktop and phone, light and dark), failing on any console error. `.github/smoke-extra.mjs` adds the Kibble checks: the header and switch on each page, and the move from each old address (saved games carried over, existing data never overwritten). To run it locally: `npm install --no-save playwright-core`, then `node .github/smoke.mjs public .github/smoke-extra.mjs ,2048/,sudoku/` (set `CHROME_PATH` if Chrome isn't in the usual place).
+
+## Licence
+
+Words: see `LICENSE`. 2048 and Sudoku keep the licences from their own repos, in `licenses/`.

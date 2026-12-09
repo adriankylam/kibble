@@ -1,51 +1,61 @@
-// Offline support. Bump VERSION whenever a file below changes name, so old caches are dropped.
-const VERSION = 'v3'
-const CACHE = `fiveletters-${VERSION}`
+// Kibble offline support. All three games are cached on install, so the whole
+// app works without a connection.
+//
+// Paths with a version in them (js/, css/, assets/<version>/, shared/,
+// common/, icons/*.vN.*) never change, so they come from the cache. The pages
+// go to the network first and fall back to the cache offline, so an update is
+// never hidden behind a stale copy. Bump VERSION whenever a file below changes.
+// Activating deletes every other cache on this origin, including the old
+// Five Letters ones ("fiveletters-*").
+const VERSION = 'kibble-1.0.0'
 const FILES = [
-  './',
-  'index.html',
-  'css/style.v3.css',
-  'js/app.v2.js',
-  'js/words.v1.js',
-  'icons/icon.v2.svg',
-  'icons/favicon.v2.ico',
-  'icons/apple-touch-icon.v2.png',
-  'icons/icon-192.v2.png',
-  'icons/icon-512.v2.png',
-  'manifest.v2.webmanifest',
-  'shared/mini.1.1.0.css',
-  'shared/mini.1.1.0.js',
-  'shared/mini-dog.1.1.0.webp',
+  '/', '/2048/', '/sudoku/', '/manifest.v3.webmanifest', '/favicon.ico',
+  '/css/style.v4.css', '/js/app.v3.js', '/js/words.v1.js',
+  '/2048/assets/1.1.0/style.css', '/2048/assets/1.1.0/game.js', '/2048/assets/1.1.0/app.js',
+  '/sudoku/assets/1.1.0/style.css', '/sudoku/assets/1.1.0/boards.js', '/sudoku/assets/1.1.0/app.js',
+  '/shared/mini.1.1.0.css', '/shared/mini.1.1.0.js', '/shared/mini-dog.1.1.0.webp',
+  '/common/kibble.1.0.0.css', '/common/kibble.1.0.0.js',
+  '/icons/icon.v3.svg', '/icons/favicon.v3.ico', '/icons/apple-touch-icon.v3.png',
+  '/icons/icon-192.v3.png', '/icons/icon-512.v3.png', '/icons/maskable-512.v3.png',
 ]
+const VERSIONED = /^\/((css|js|shared|common|icons)\/|(2048|sudoku)\/assets\/)/
+const PAGES = ['/2048/', '/sudoku/']
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()))
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()))
 })
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('fiveletters-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   )
 })
 
 self.addEventListener('fetch', (e) => {
   const req = e.request
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return
-  if (req.mode === 'navigate') {
-    // Pages: try the network first so updates show up, fall back to the cached copy offline.
-    e.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone()
-          caches.open(CACHE).then((c) => c.put('index.html', copy))
-          return res
-        })
-        .catch(() => caches.match('index.html'))
-    )
+  const url = new URL(req.url)
+  if (req.method !== 'GET' || url.origin !== location.origin) return
+
+  if (VERSIONED.test(url.pathname)) {
+    e.respondWith(caches.match(req).then((hit) => hit || fetch(req)))
     return
   }
-  // Versioned files never change, so the cached copy is always right.
-  e.respondWith(caches.match(req).then((hit) => hit || fetch(req)))
+
+  // Pages are cached under their folder ("/", "/2048/", "/sudoku/"); an
+  // unknown path falls back to Words when offline.
+  const page = req.mode === 'navigate'
+    ? (PAGES.find((p) => url.pathname.startsWith(p)) || '/')
+    : null
+  e.respondWith(caches.open(VERSION).then((cache) =>
+    fetch(req).then((res) => {
+      if (res.ok && !res.redirected) {
+        const exact = page && (url.pathname === page || url.pathname === page + 'index.html')
+        cache.put(exact ? page : req, res.clone())
+      }
+      return res
+    }).catch(async () =>
+      (await cache.match(req, { ignoreSearch: true })) ??
+      (page ? cache.match(page) : Response.error()))))
 })
