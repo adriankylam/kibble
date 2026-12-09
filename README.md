@@ -45,6 +45,6 @@ Daily #1 is 1 January 2026 (`EPOCH` in `public/js/app.v1.js`). Answers come from
 
 ## Updating files
 
-CSS, JS, icons and the manifest have a version number in their name, like `app.v1.js`. When you change one, rename it to the next version (`app.v2.js`), update the references to it in `index.html`, `sw.js` and `_headers`, and bump `VERSION` in `sw.js`. That way browsers and GitHub Pages never serve a stale copy.
+CSS, JS, icons and the manifest have a version number in their name, like `app.v1.js`. When you change one, rename it to the next version (`app.v2.js`), update the references to it in `index.html`, `sw.js` and `_headers`, and bump `VERSION` in `sw.js`. That way browsers and Cloudflare never serve a stale copy.
 
 Settings, stats and saved games are kept in `localStorage` under keys that start with `fiveletters:`, so they don't clash with other games on the same domain.
