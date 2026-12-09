@@ -3,31 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Wordle</title>
+  <title>Kibble: Fetch, a daily word game</title>
   <meta name="description" content="Guess the hidden five-letter word in six tries. A new word every day.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff">
-  <link rel="manifest" href="manifest.v2.webmanifest">
-  <link rel="icon" href="icons/favicon.v2.ico" sizes="32x32">
-  <link rel="icon" href="icons/icon.v2.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.v2.png">
+  <link rel="manifest" href="manifest.v3.webmanifest">
+  <link rel="icon" href="icons/favicon.v3.ico" sizes="32x32">
+  <link rel="icon" href="icons/icon.v3.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.v3.png">
+  <script src="common/kibble.1.0.0.js"></script>
   <link rel="stylesheet" href="shared/mini.1.1.0.css">
   <script src="shared/mini.1.1.0.js" data-legacy-key="fiveletters:settings"></script>
-  <link rel="stylesheet" href="css/style.v3.css">
+  <link rel="stylesheet" href="css/style.v4.css">
+  <link rel="stylesheet" href="common/kibble.1.0.0.css">
   <script>
     // Apply high contrast before first paint so the page doesn't flash. The theme is applied by shared/mini.*.js.
     try {
       if (JSON.parse(localStorage.getItem('fiveletters:settings') || '{}').contrast) document.documentElement.dataset.contrast = 'high'
     } catch (e) {}
   </script>
-  <script type="module" src="js/app.v2.js"></script>
+  <script type="module" src="js/app.v3.js"></script>
 </head>
 <body>
   <div class="mini-bar">
     <nav class="mini-crumbs" aria-label="Site">
       <a class="mini-home" href="https://adrianlam.com/"><span class="mini-mark" aria-hidden="true"></span>adrianlam.com</a>
       <span class="mini-sep" aria-hidden="true">/</span>
-      <span class="mini-app">Five Letters</span>
+      <span class="mini-app">Kibble</span>
     </nav>
     <div class="mini-tools">
       <button class="mini-keys" type="button" data-mini-help aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
@@ -40,13 +42,18 @@
     </div>
   </div>
 
+  <header class="kb-head">
+    <a class="kb-brand" href="/"><img src="/icons/icon.v3.svg" alt="" width="28" height="28"><span>Kibble</span></a>
+    <nav class="kb-switch" aria-label="Games"><a href="/" aria-current="page">Fetch</a><a href="/2048/">2048</a><a href="/sudoku/">Sudoku</a></nav>
+  </header>
+
   <div class="app">
     <header class="top">
       <button class="icon-btn" id="btn-help" aria-label="How to play" title="How to play">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.9"/><circle cx="12" cy="17.2" r=".6" class="fill"/></svg>
       </button>
       <div class="title">
-        <h1>Five Letters</h1>
+        <h1>Fetch</h1>
         <p class="subtitle" id="subtitle">Daily #1</p>
       </div>
       <div class="top-right">

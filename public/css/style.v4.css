@@ -15,8 +15,13 @@
   --tile-text: #ffffff;
   --shadow: var(--mini-shadow);
   --radius: 10px;
-  /* 370px is everything above and below the board, including the site bar. */
-  --tile: min(62px, calc((100vw - 48px) / 5), calc((100dvh - 370px) / 6));
+  /* 416px is everything above and below the board, including the site bar and the Kibble header. */
+  --tile: min(62px, calc((100vw - 48px) / 5), calc((100dvh - 416px) / 6));
+}
+
+/* Phones hide the site bar, so the Kibble header takes its place. */
+@media (max-width: 640px) {
+  :root { --tile: min(62px, calc((100vw - 48px) / 5), calc((100dvh - 370px) / 6)); }
 }
 
 @media (prefers-color-scheme: dark) {

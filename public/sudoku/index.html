@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff">
+  <title>Kibble: Sudoku</title>
+  <link rel="manifest" href="../manifest.v3.webmanifest">
+  <link rel="icon" href="../icons/favicon.v3.ico" sizes="32x32">
+  <link rel="icon" href="../icons/icon.v3.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.v3.png">
+  <script src="../common/kibble.1.0.0.js"></script>
+  <link rel="stylesheet" href="../shared/mini.1.1.0.css">
+  <script src="../shared/mini.1.1.0.js"></script>
+  <link rel="stylesheet" href="assets/1.1.0/style.css">
+  <link rel="stylesheet" href="../common/kibble.1.0.0.css">
+</head>
+<body>
+  <div class="mini-bar">
+    <nav class="mini-crumbs" aria-label="Site">
+      <a class="mini-home" href="https://adrianlam.com/"><span class="mini-mark" aria-hidden="true"></span>adrianlam.com</a>
+      <span class="mini-sep" aria-hidden="true">/</span>
+      <span class="mini-app">Kibble</span>
+    </nav>
+    <div class="mini-tools">
+      <button class="mini-keys" type="button" data-mini-help aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
+      <button class="mini-theme" type="button" data-mini-theme data-mode="system" aria-label="Theme: System" title="Theme">
+        <svg data-icon="system" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path class="mini-fill" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg>
+        <svg data-icon="light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+        <svg data-icon="dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+        <span class="mini-theme-label">System</span>
+      </button>
+    </div>
+  </div>
+
+  <header class="kb-head">
+    <a class="kb-brand" href="/"><img src="/icons/icon.v3.svg" alt="" width="28" height="28"><span>Kibble</span></a>
+    <nav class="kb-switch" aria-label="Games"><a href="/">Fetch</a><a href="/2048/">2048</a><a href="/sudoku/" aria-current="page">Sudoku</a></nav>
+  </header>
+
+  <main>
+    <section id="menu">
+      <h1>Sudoku</h1>
+      <p class="hint">Choose a difficulty</p>
+      <div class="buttons">
+        <button id="continue" class="primary" hidden>Continue game</button>
+        <button data-difficulty="easy">Easy</button>
+        <button data-difficulty="medium">Medium</button>
+        <button data-difficulty="hard">Hard</button>
+      </div>
+    </section>
+
+    <section id="game" hidden>
+      <header>
+        <button id="back" class="link">&larr; Menu</button>
+        <span id="level"></span>
+        <span id="timer">00:00:00</span>
+      </header>
+      <div id="board" data-mini-keys="help"></div>
+      <p id="message" hidden></p>
+    </section>
+  </main>
+
+  <script src="assets/1.1.0/boards.js"></script>
+  <script src="assets/1.1.0/app.js"></script>
+  <script type="application/json" id="mini-help">{
+    "groups": [
+      ["Board", [
+        ["← → ↑ ↓", "Move between cells"],
+        ["1–9", "Fill in a digit"],
+        ["Backspace Delete", "Clear the cell"],
+        ["Tab", "Next cell or button"]
+      ]]
+    ],
+    "source": "https://github.com/adriankylam/wordle"
+  }</script>
+</body>
+</html>

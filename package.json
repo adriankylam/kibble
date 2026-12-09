@@ -1,9 +1,9 @@
 {
-  "name": "wordle",
+  "name": "kibble",
   "private": true,
-  "description": "Five Letters, a daily word game. Static files in public/, hosted on Cloudflare Pages.",
+  "description": "Kibble: a daily word game, 2048 and Sudoku. Static files in public/, served by a Cloudflare Worker (static assets). No build step.",
   "scripts": {
-    "build": "rm -rf build && cp -r public build",
+    "test": "node --test tests/*.test.js",
     "start": "python3 -m http.server 8000 --directory public"
   }
 }
