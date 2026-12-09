@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Five Letters</title>
+  <meta name="description" content="Guess the hidden five-letter word in six tries. A new word every day.">
+  <meta name="theme-color" content="#f5f7fa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111827" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="icon.v1.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.v1.png">
+  <link rel="manifest" href="manifest.v1.webmanifest">
+  <link rel="stylesheet" href="css/style.v1.css">
+  <script>
+    // Apply the saved theme before first paint so the page doesn't flash.
+    try {
+      var s = JSON.parse(localStorage.getItem('fiveletters:settings') || '{}')
+      if (s.theme === 'light' || s.theme === 'dark') document.documentElement.dataset.theme = s.theme
+      if (s.contrast) document.documentElement.dataset.contrast = 'high'
+    } catch (e) {}
+  </script>
+  <script type="module" src="js/app.v1.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <button class="icon-btn" id="btn-help" aria-label="How to play" title="How to play">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.9"/><circle cx="12" cy="17.2" r=".6" class="fill"/></svg>
+      </button>
+      <div class="title">
+        <h1>Five Letters</h1>
+        <p class="subtitle" id="subtitle">Daily #1</p>
+      </div>
+      <div class="top-right">
+        <button class="icon-btn" id="btn-stats" aria-label="Statistics" title="Statistics">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-9"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-settings" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <nav class="modes" aria-label="Game mode">
+      <button class="mode" id="mode-daily" aria-pressed="true">Daily</button>
+      <button class="mode" id="mode-practice" aria-pressed="false">Practice</button>
+      <button class="mode" id="mode-archive" aria-pressed="false">Past days</button>
+    </nav>
+
+    <main class="board-wrap">
+      <div class="board" id="board" role="grid" aria-label="Guesses"></div>
+    </main>
+
+    <section class="board-actions" id="board-actions" aria-label="Result" hidden></section>
+
+    <div class="keyboard" id="keyboard" aria-label="Keyboard"></div>
+
+    <footer class="foot"><a href="https://github.com/adriankylam/wordle">Source on GitHub</a></footer>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="assertive"></div>
+  <div class="sr-only" id="announce" aria-live="polite"></div>
+
+  <dialog tabindex="-1" id="dlg-help" aria-labelledby="help-title">
+    <form method="dialog" class="dlg">
+      <div class="dlg-head"><h2 id="help-title">How to play</h2><button class="icon-btn" value="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <p>Guess the hidden five-letter word in six tries. Each guess must be a real word. After each guess the tiles change colour to show how close you were.</p>
+      <div class="example" aria-label="Example: the word PLANT">
+        <span class="tile small correct">P</span><span class="tile small">L</span><span class="tile small present">A</span><span class="tile small">N</span><span class="tile small absent">T</span>
+      </div>
+      <ul class="legend">
+        <li><span class="swatch correct"></span><b>P</b> is in the word and in the right spot.</li>
+        <li><span class="swatch present"></span><b>A</b> is in the word but in a different spot.</li>
+        <li><span class="swatch absent"></span><b>T</b> is not in the word.</li>
+      </ul>
+      <p><b>Daily</b> has one word a day for everyone, and counts toward your stats. A new word arrives at midnight, your time. <b>Practice</b> gives you as many random words as you like. <b>Past days</b> lets you play any earlier daily word.</p>
+      <p class="muted">Type on your keyboard or tap the keys. In hard mode, every hint you've found must be used in later guesses.</p>
+    </form>
+  </dialog>
+
+  <dialog tabindex="-1" id="dlg-stats" aria-labelledby="stats-title">
+    <form method="dialog" class="dlg">
+      <div class="dlg-head"><h2 id="stats-title">Statistics</h2><button class="icon-btn" value="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="stat-row" id="stat-row"></div>
+      <h3>Guess distribution</h3>
+      <div class="dist" id="dist"></div>
+      <div class="stats-foot" id="stats-foot"></div>
+    </form>
+  </dialog>
+
+  <dialog tabindex="-1" id="dlg-settings" aria-labelledby="settings-title">
+    <form method="dialog" class="dlg">
+      <div class="dlg-head"><h2 id="settings-title">Settings</h2><button class="icon-btn" value="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <label class="setting">
+        <span><b>Hard mode</b><small>Hints you find must be used in later guesses. Can only be turned on before your first guess.</small></span>
+        <input type="checkbox" role="switch" id="set-hard">
+      </label>
+      <div class="setting">
+        <span><b>Theme</b><small>Follow your device, or pick one.</small></span>
+        <div class="seg" role="radiogroup" aria-label="Theme">
+          <label><input type="radio" name="theme" value="system"><span>Auto</span></label>
+          <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+          <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+        </div>
+      </div>
+      <label class="setting">
+        <span><b>High contrast</b><small>Orange and blue tiles, easier to tell apart.</small></span>
+        <input type="checkbox" role="switch" id="set-contrast">
+      </label>
+      <div class="setting" id="install-row" hidden>
+        <span><b>Install</b><small>Add it to your home screen. Works offline.</small></span>
+        <button type="button" class="btn" id="btn-install">Install</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog tabindex="-1" id="dlg-archive" aria-labelledby="archive-title">
+    <form method="dialog" class="dlg">
+      <div class="dlg-head"><h2 id="archive-title">Past days</h2><button class="icon-btn" value="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <p class="muted">Pick any earlier daily word. Past games don't count toward your stats.</p>
+      <div class="cal-head">
+        <button type="button" class="icon-btn" id="cal-prev" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <h3 id="cal-title"></h3>
+        <button type="button" class="icon-btn" id="cal-next" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="cal" id="cal"></div>
+      <ul class="cal-legend"><li><span class="dot won"></span>Solved</li><li><span class="dot lost"></span>Missed</li><li><span class="dot started"></span>Started</li></ul>
+    </form>
+  </dialog>
+</body>
+</html>
