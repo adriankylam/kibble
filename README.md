@@ -30,9 +30,9 @@ Then open http://localhost:8000. To run it the way Cloudflare does, use `npx wra
 | File | What it does |
 | --- | --- |
 | `public/index.html` | Page layout and dialogs |
-| `public/css/style.v2.css` | All styles, including the dark and high-contrast tile colours |
+| `public/css/style.v3.css` | All styles, including the dark and high-contrast tile colours |
 | `public/js/app.v2.js` | Game logic, stats, the calendar and settings |
-| `public/shared/` | Site bar, footer, theme toggle and colours shared by all of Adrian's mini-apps. Copied from [mini-apps-shared](https://github.com/adriankylam/mini-apps-shared); don't edit here |
+| `public/shared/` | Site bar (hidden on phones), `?` keyboard shortcuts dialog, theme toggle and colours shared by all of Adrian's mini-apps. Copied from [mini-apps-shared](https://github.com/adriankylam/mini-apps-shared); don't edit here |
 | `public/js/words.v1.js` | Answer words in play order, and the other accepted guesses |
 | `public/sw.js` | Offline cache |
 | `public/_headers` | Cache rules on Cloudflare: versioned files are kept for a year, the page and `sw.js` are always rechecked |
@@ -49,3 +49,7 @@ Daily #1 is 1 January 2026 (`EPOCH` in `public/js/app.v2.js`). Answers come from
 CSS, JS, icons and the manifest have a version number in their name, like `app.v1.js`. When you change one, rename it to the next version (`app.v2.js`), update the references to it in `index.html`, `sw.js` and `_headers`, and bump `VERSION` in `sw.js`. That way browsers and Cloudflare never serve a stale copy.
 
 The theme is kept under `mini:theme` (shared with the other mini-apps' code). Settings, stats and saved games are kept in `localStorage` under keys that start with `fiveletters:`, so they don't clash with other games on the same domain.
+
+## Tests on every push
+
+`.github/workflows/test.yml` runs on every push: the app's own tests, if it has any, then `.github/smoke.mjs`, which opens the page in headless Chrome at desktop and phone sizes, in light and dark, and fails on any console error. To run it locally: `npm install --no-save playwright-core` and `node .github/smoke.mjs <static folder>` (set `CHROME_PATH` if Chrome isn't in the usual place).

@@ -1,18 +1,21 @@
 // Offline support. Bump VERSION whenever a file below changes name, so old caches are dropped.
-const VERSION = 'v2'
+const VERSION = 'v3'
 const CACHE = `fiveletters-${VERSION}`
 const FILES = [
   './',
   'index.html',
-  'css/style.v2.css',
+  'css/style.v3.css',
   'js/app.v2.js',
   'js/words.v1.js',
-  'icon.v1.svg',
-  'icon-192.v1.png',
-  'icon-512.v1.png',
-  'manifest.v1.webmanifest',
-  'shared/mini.1.0.1.css',
-  'shared/mini.1.0.1.js',
+  'icons/icon.v2.svg',
+  'icons/favicon.v2.ico',
+  'icons/apple-touch-icon.v2.png',
+  'icons/icon-192.v2.png',
+  'icons/icon-512.v2.png',
+  'manifest.v2.webmanifest',
+  'shared/mini.1.1.0.css',
+  'shared/mini.1.1.0.js',
+  'shared/mini-dog.1.1.0.webp',
 ]
 
 self.addEventListener('install', (e) => {
