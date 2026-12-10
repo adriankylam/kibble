@@ -1,7 +1,10 @@
 # Cloudflare Workers static assets headers. Not served as a file.
+# The Content-Security-Policy below is hardening that changes nothing the app
+# does: no framing by other sites (clickjacking), no plugins, no <base> elsewhere.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: frame-ancestors 'self'; object-src 'none'; base-uri 'self'
 
 # Pages and the service worker must always be checked for updates.
 /
