@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="https://adrianlam.com/shared/1/mini.css">
   <script src="shared/mini.1.2.0.js" data-legacy-key="fiveletters:settings"></script>
   <script src="shared/mini-stats.1.0.0.js" defer></script>
-  <link rel="stylesheet" href="css/style.v5.css">
+  <link rel="stylesheet" href="css/style.v6.css">
   <link rel="stylesheet" href="common/kibble.1.1.3.css">
   <link rel="stylesheet" href="common/game-head.1.1.0.css">
   <link rel="stylesheet" href="common/options.1.0.0.css">
@@ -26,7 +26,7 @@
       if (JSON.parse(localStorage.getItem('fiveletters:settings') || '{}').contrast) document.documentElement.dataset.contrast = 'high'
     } catch (e) {}
   </script>
-  <script type="module" src="js/app.v5.js"></script>
+  <script type="module" src="js/app.v6.js"></script>
 </head>
 <body>
   <details class="mini-apps mini-apps--corner">
@@ -116,10 +116,16 @@
   <dialog tabindex="-1" id="dlg-settings" aria-labelledby="settings-title">
     <form method="dialog" class="dlg">
       <div class="dlg-head"><h2 id="settings-title">Settings</h2><button class="icon-btn" value="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <h3>Game</h3>
       <label class="setting">
         <span><b>Hard mode</b><small>Hints you find must be used in later guesses. Can only be turned on before your first guess.</small></span>
         <input type="checkbox" role="switch" id="set-hard">
       </label>
+      <label class="setting">
+        <span><b>Vibration</b><small>A buzz when a guess isn&#39;t accepted, where the phone supports it.</small></span>
+        <input type="checkbox" role="switch" id="set-vibrate">
+      </label>
+      <h3>Look</h3>
       <div class="setting">
         <span><b>Theme</b><small>Follow your device, or pick one.</small></span>
         <div class="seg" role="radiogroup" aria-label="Theme">
@@ -131,6 +137,23 @@
       <label class="setting">
         <span><b>High contrast</b><small>Orange and blue tiles, easier to tell apart.</small></span>
         <input type="checkbox" role="switch" id="set-contrast">
+      </label>
+      <label class="setting">
+        <span><b>Animations</b><small>Tiles flip one by one. Off: show the result at once.</small></span>
+        <input type="checkbox" role="switch" id="set-anim">
+      </label>
+      <h3>Keyboard</h3>
+      <label class="setting">
+        <span><b>Layout</b><small>The order of the on-screen keys.</small></span>
+        <select class="btn" id="set-layout"><option value="qwerty">QWERTY</option><option value="azerty">AZERTY</option><option value="qwertz">QWERTZ</option><option value="abc">A to Z</option></select>
+      </label>
+      <label class="setting">
+        <span><b>Swap Enter and Delete</b><small>Delete on the left, Enter on the right.</small></span>
+        <input type="checkbox" role="switch" id="set-swap">
+      </label>
+      <label class="setting">
+        <span><b>Colour the keys</b><small>Show which letters are in the word on the keyboard too.</small></span>
+        <input type="checkbox" role="switch" id="set-keycolours">
       </label>
       <div class="setting kg-solo-row">
         <span><b>Stand-alone game</b><small>Just Fetch, without the rest of Kibble.</small></span>

@@ -62,7 +62,22 @@ button {
   margin-bottom: 0.75rem;
   color: var(--muted);
 }
-#timer { font-variant-numeric: tabular-nums; }
+#timer { font-variant-numeric: tabular-nums; margin-left: auto; }
+
+.sd-btn, .pad button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 6px 12px; border: 1px solid var(--mini-line); border-radius: var(--mini-radius);
+  background: var(--surface); color: var(--ink); font-weight: 600; font-size: 14px;
+}
+.sd-btn:hover, .pad button:hover { border-color: var(--accent); }
+.sd-btn:disabled { opacity: .45; cursor: default; }
+.sd-btn svg, .pad svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Number pad (option) */
+.pad { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; width: var(--size); margin-top: 12px; }
+.pad button { padding: 0; aspect-ratio: 1 / 1.15; font-size: calc(var(--size) / 20); color: var(--accent); touch-action: manipulation; }
+.pad button[data-digit="0"] { color: var(--muted); }
+@media (max-width: 420px) { .pad { grid-template-columns: repeat(5, 1fr); } .pad button { aspect-ratio: 1.6 / 1; } }
 
 /* Board */
 #board {
@@ -102,6 +117,14 @@ button {
 #board input:focus { background: var(--same); box-shadow: inset 0 0 0 2px var(--accent); }
 #board input.conflict { color: var(--error); }
 #board.solved input { background: var(--solved); box-shadow: none; }
+#board input.hinted { animation: sd-hint .9s ease-out; }
+@keyframes sd-hint { from { background: color-mix(in srgb, var(--accent) 35%, var(--surface)); } }
+
+/* Options */
+.sd-ink #board input { color: var(--ink); }
+.sd-ink #board input.given { font-weight: 700; }
+.sd-big #board input { font-size: calc(var(--size) / 12.5); }
+#board input.conflict, .sd-ink #board input.conflict { color: var(--error); }
 
 #message {
   margin: 1rem 0 0;

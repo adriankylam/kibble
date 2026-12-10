@@ -119,3 +119,16 @@ dialog::backdrop { background: rgb(15 20 30 / .45); }
 @media (prefers-reduced-motion: reduce) {
   .cell.open { animation: none; }
 }
+
+/* Options: cell size and number colours. */
+[data-ms-cells="large"] #board { --cell: 40px; }
+[data-ms-cells="huge"] #board { --cell: 48px; }
+[data-ms-numbers="contrast"] {
+  --n1: #0055d4; --n2: #008a5e; --n3: #d55e00; --n4: #4b0092; --n5: #8a3b00; --n6: #007f8c; --n7: #111; --n8: #555;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-ms-numbers="contrast"]:not([data-theme="light"]) { --n1: #6cb4ff; --n2: #3fe0a8; --n3: #ffa040; --n4: #d9a3ff; --n5: #ffd166; --n6: #5ce1e6; --n7: #fff; --n8: #bbb; }
+}
+:root[data-ms-numbers="contrast"][data-theme="dark"] { --n1: #6cb4ff; --n2: #3fe0a8; --n3: #ffa040; --n4: #d9a3ff; --n5: #ffd166; --n6: #5ce1e6; --n7: #fff; --n8: #bbb; }
+[data-ms-numbers="mono"] .cell.open { color: var(--ink) !important; }
+.ms-status [hidden] { display: none; }

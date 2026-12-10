@@ -274,3 +274,6 @@ h3 { margin: 18px 0 8px; font-size: .8rem; text-transform: uppercase; letter-spa
   .board-actions { min-height: 176px; }
   .app { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
 }
+
+/* Option: animations off. */
+.no-anim .tile.reveal, .no-anim .row.shake, .no-anim .row.win .tile, .no-anim .tile.filled { animation: none !important; }

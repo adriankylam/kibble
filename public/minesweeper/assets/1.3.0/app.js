@@ -19,13 +19,39 @@
 
   var settings = Object.assign({ level: 'easy', noGuess: true }, read(SETTINGS, {}));
   if (!Mines.LEVELS[settings.level]) settings.level = 'easy';
+
+  // Options (common/options.*.js), kept in mines:settings with the level.
+  var PRESS = { short: 250, normal: 380, long: 600 };
+  var opts = window.KibbleOptions ? window.KibbleOptions.create({
+    game: 'mines', name: 'Mines', prefs: settings, save: function () { write(SETTINGS, settings); },
+    defaults: { noGuess: true, chord: true, tapFlag: false, press: 'normal', timer: true, counter: true, numbers: 'classic', cells: 'auto', vibrate: true, confirm: true },
+    sections: [
+      { title: 'Play', items: [
+        { type: 'switch', key: 'noGuess', label: 'No guessing', hint: 'Every board can be cleared by logic, with no 50/50 guesses. Starts with the next board.' },
+        { type: 'switch', key: 'chord', label: 'Tap a number to dig around it', hint: 'Once all its flags are placed. Off: only middle-click or F does it.' },
+        { type: 'switch', key: 'tapFlag', label: 'Start in flag mode', hint: 'A tap flags and a long press digs, the other way round.' },
+        { type: 'seg', key: 'press', label: 'Long press', hint: 'How long to hold a finger down to flag.', choices: [['short', 'Short'], ['normal', 'Normal'], ['long', 'Long']] },
+        { type: 'switch', key: 'confirm', label: 'Ask before a new game', hint: 'Only when a game is under way.' },
+      ] },
+      { title: 'Look and feel', items: [
+        { type: 'seg', key: 'cells', label: 'Cell size', hint: 'Big cells are easier to tap. A board too wide for the screen scrolls.', choices: [['auto', 'Fit'], ['large', 'Large'], ['huge', 'Huge']] },
+        { type: 'seg', key: 'numbers', label: 'Number colours', hint: 'Contrast: colour-blind-friendly colours that also differ in lightness.', choices: [['classic', 'Classic'], ['contrast', 'Contrast'], ['mono', 'One colour']] },
+        { type: 'switch', key: 'timer', label: 'Show timer', hint: 'Best times still count.' },
+        { type: 'switch', key: 'counter', label: 'Show mines left', hint: 'The count of mines minus your flags.' },
+        { type: 'switch', key: 'vibrate', label: 'Vibration', hint: 'A buzz when you flag, win or hit a mine, where the phone supports it.' },
+      ] },
+    ],
+    onChange: function (key) { applyOptions(key); },
+    data: { prefixes: ['mines'], stats: ['mines:stats'], statsHint: 'Clear your wins, streaks and best times.' }
+  }) : null;
+  function buzz(p) { if (settings.vibrate && navigator.vibrate) navigator.vibrate(p); }
   var stats = read(STATS, {});
   var saved = read(SAVE, null);
   var board = saved && Mines.validate(saved.board) && Mines.LEVELS[saved.level] ? saved.board : null;
   var level = board ? saved.level : settings.level;
   var elapsed = board ? (saved.elapsed || 0) : 0; // ms played before this page load
   var startedAt = 0;  // when the clock last started, 0 while stopped
-  var flagMode = false, cursor = 0, cells = [], tick = 0;
+  var flagMode = !!settings.tapFlag, cursor = 0, cells = [], tick = 0;
 
   // Hard is 30 wide; on a narrow screen it's turned on its side (16 wide, 30 tall).
   function dims(name) {
@@ -38,6 +64,7 @@
   function track(name, label) { if (window.MiniStats) window.MiniStats.event(name, label); }
 
   function newGame(name) {
+    if (settings.confirm && board && board.status === 'playing' && !confirm('Start a new game? This one will be lost.')) return;
     level = name || level;
     settings.level = level;
     write(SETTINGS, settings);
@@ -144,6 +171,8 @@
 
   function act(i, how) {
     var before = board.status;
+    if (board.open[i] && !settings.chord && !how.force) { cursor = i; render(); return; }
+    how = how.how || how;
     if (how === 'flag') {
       if (board.open[i]) Mines.chord(board, i);
       else if (board.status === 'playing') Mines.toggleFlag(board, i);
@@ -163,10 +192,10 @@
     if (board.status === 'won') {
       s.won++; s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak);
       if (s.best == null || elapsed < s.best) s.best = elapsed;
-      if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
+      buzz([20, 40, 20]);
     } else {
       s.streak = 0;
-      if (navigator.vibrate) navigator.vibrate(120);
+      buzz(120);
     }
     write(STATS, stats);
   }
@@ -183,9 +212,9 @@
       press.timer = setTimeout(function () {
         if (!press) return;
         press.fired = true;
-        if (navigator.vibrate) navigator.vibrate(15);
+        buzz(15);
         act(i, flagMode ? 'dig' : 'flag');
-      }, LONG_PRESS);
+      }, PRESS[settings.press] || LONG_PRESS);
     }
   });
   function cancelPress() { if (press) clearTimeout(press.timer); }
@@ -210,7 +239,7 @@
   // Middle click digs around a number, like a two-button chord.
   boardEl.addEventListener('auxclick', function (e) {
     var el = e.target.closest('.cell');
-    if (el && e.button === 1) { e.preventDefault(); act(+el.dataset.i, 'dig'); }
+    if (el && e.button === 1) { e.preventDefault(); act(+el.dataset.i, { how: 'dig', force: true }); }
   });
 
   boardEl.addEventListener('keydown', function (e) {
@@ -222,7 +251,7 @@
       c = Math.max(0, Math.min(board.cols - 1, c + moves[k][1]));
       cursor = r * board.cols + c;
     } else if (k === ' ' || k === 'Enter') act(cursor, 'dig');
-    else if (k === 'f' || k === 'F') act(cursor, 'flag');
+    else if (k === 'f' || k === 'F') act(cursor, { how: 'flag', force: true });
     else return;
     e.preventDefault();
     render();
@@ -247,9 +276,20 @@
   noGuessBox.addEventListener('change', function () {
     settings.noGuess = noGuessBox.checked;
     write(SETTINGS, settings);
-    if (board.status === 'ready') { board.noGuess = settings.noGuess; save(); }
-    render();
+    applyOptions('noGuess');
   });
+
+  function applyOptions(key) {
+    var root = document.documentElement;
+    root.dataset.msNumbers = settings.numbers;
+    root.dataset.msCells = settings.cells;
+    $('#time').parentNode.hidden = !settings.timer;
+    $('#left').parentNode.hidden = !settings.counter;
+    if (key === 'noGuess' && board && board.status === 'ready') { board.noGuess = settings.noGuess; save(); }
+    if (key === 'tapFlag') flagMode = !!settings.tapFlag;
+    if (board) render();
+  }
+  applyOptions();
 
   $('#btn-stats').addEventListener('click', function () {
     var rows = '';
@@ -286,9 +326,3 @@
   window.__mines = { get board() { return board; }, newGame: newGame, act: act };
 })();
 
-// The shared Options panel (common/options.*.js): a popover under the gear on
-// desktop, a bottom sheet on phones.
-if (window.KibbleOptions) window.KibbleOptions.create({
-  game: 'mines', name: 'Mines', prefsKey: 'mines:prefs', defaults: {}, sections: [],
-  data: { prefixes: ['mines'], stats: ['mines:stats'], statsHint: 'Clear your wins and best times.' }
-});

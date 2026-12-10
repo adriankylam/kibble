@@ -118,3 +118,16 @@ select.btn { padding-right: 8px; }
   .card { transition: none; }
   .table.cheer .card, .won { animation: none; }
 }
+
+/* Options: table colour, card backs, four-colour suits, card movement. */
+:root[data-sol-felt="green"] { --felt: #2f6b47; --slot: rgb(255 255 255 / .08); --slot-line: rgb(255 255 255 / .28); }
+:root[data-sol-felt="blue"] { --felt: #25507f; --slot: rgb(255 255 255 / .08); --slot-line: rgb(255 255 255 / .28); }
+:root[data-sol-felt="red"] { --felt: #7c2f33; --slot: rgb(255 255 255 / .08); --slot-line: rgb(255 255 255 / .28); }
+:root[data-sol-back="red"] { --back-a: #c8372d; --back-b: #9e2a22; }
+:root[data-sol-back="green"] { --back-a: #2f8f5b; --back-b: #226b43; }
+:root[data-sol-back="purple"] { --back-a: #7a4fc9; --back-b: #5c3a9e; }
+:root[data-sol-back="black"] { --back-a: #3a3f47; --back-b: #22262c; }
+.sol-four .card.s3 { color: #1f7a3d; }
+.sol-four .card.s2 { color: #1f5fc4; }
+[data-sol-anim="fast"] .card { transition-duration: .1s; }
+[data-sol-anim="off"] .card { transition: none; }

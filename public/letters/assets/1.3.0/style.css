@@ -144,3 +144,14 @@ dialog::backdrop { background: rgb(15 20 30 / .45); }
 @media (prefers-reduced-motion: reduce) {
   .wheel.spin .tile.outer, .entry.shake, .words li.fresh, .caret { animation: none; }
 }
+
+/* Options: word counts by length, large letters. */
+.counts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; font-size: 13px; color: var(--mini-muted); }
+.counts span { padding: 2px 8px; border: 1px solid var(--mini-line); border-radius: 999px; font-variant-numeric: tabular-nums; }
+.counts span.done { border-color: var(--mini-accent); color: var(--mini-accent); }
+.counts b { color: var(--mini-text); font-weight: 700; }
+.counts span.done b { color: inherit; }
+.lt-big .tile { font-size: calc(var(--wheel-size) * .12); }
+.lt-big .tile.hub { font-size: calc(var(--wheel-size) * .15); }
+.lt-big .words { font-size: 1.15em; }
+.lt-big .entry { font-size: 2.4rem; }
