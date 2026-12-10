@@ -1,8 +1,9 @@
 /* Kibble's own mahjong tile faces, drawn as SVG symbols (viewBox 60 x 80).
- * MahjongTiles.defs() returns one hidden <svg> holding a <symbol id="mj-N">
- * for each face 0..41 (see mahjong.js for the numbering); tiles show a face
- * with <svg><use href="#mj-N"/></svg>. Colours come from CSS variables so the
- * dark theme can soften them. */
+ * MahjongTiles.defs(set) returns one hidden <svg> holding a <symbol
+ * id="mj-N"> for each face 0..41 (see mahjong.js for the numbering); tiles
+ * show a face with <svg><use href="#mj-N"/></svg>. Sets: classic, kibble
+ * (paws, bones and dog tags) and simple (big numbers and letters). Colours
+ * come from CSS variables, so tile colours and themes can change them. */
 (function (root) {
   'use strict';
 
@@ -130,7 +131,7 @@
     return pic + corner(k + 1, BLUE);
   }
 
-  function face(f) {
+  function classic(f) {
     if (f < 9) return dots(f + 1);
     if (f < 18) return bamboo(f - 8);
     if (f < 27) return number(f - 17);
@@ -140,11 +141,66 @@
     return season(f - 38);
   }
 
-  function defs() {
-    var s = '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>';
-    for (var f = 0; f < 42; f++) s += '<symbol id="mj-' + f + '" viewBox="0 0 60 80">' + face(f) + '</symbol>';
+  /* ---------- Kibble set: paws for dots, bones for bamboo, dog tags ---------- */
+
+  // A paw print around (x, y), r about the size of a dot pip.
+  function paw(x, y, r, c) {
+    var k = r / 8;
+    function e(cx, cy, rx, ry) { return '<ellipse cx="' + (x + cx * k).toFixed(1) + '" cy="' + (y + cy * k).toFixed(1) + '" rx="' + (rx * k).toFixed(1) + '" ry="' + (ry * k).toFixed(1) + '"/>'; }
+    return '<g fill="' + c + '">' + e(0, 3, 5.2, 4.2) + e(-5.6, -2.4, 1.9, 2.5) + e(-2, -5.6, 1.9, 2.6) + e(2, -5.6, 1.9, 2.6) + e(5.6, -2.4, 1.9, 2.5) + '</g>';
+  }
+  function paws(n) { return DOTS[n - 1].map(function (d) { return paw(d[0], d[1], d[2] * 1.15, d[3]); }).join(''); }
+  function bone(x, y, h, c) {
+    var w = 4, top = y - h / 2, bot = y + h / 2, r = 3.4;
+    return '<g fill="' + c + '"><rect x="' + (x - w / 2) + '" y="' + top + '" width="' + w + '" height="' + h + '"/>' +
+      '<circle cx="' + (x - 2.6) + '" cy="' + top + '" r="' + r + '"/><circle cx="' + (x + 2.6) + '" cy="' + top + '" r="' + r + '"/>' +
+      '<circle cx="' + (x - 2.6) + '" cy="' + bot + '" r="' + r + '"/><circle cx="' + (x + 2.6) + '" cy="' + bot + '" r="' + r + '"/></g>';
+  }
+  function bones(n) {
+    if (n === 1) return bone(30, 42, 40, GOLD) + '<circle cx="30" cy="42" r="5" fill="var(--mj-face)"/>';
+    return CANES[n - 1].map(function (c) { return bone(c[0], c[1], c[2] - 7, c[3]); }).join('');
+  }
+  function tag(n) {
+    return '<path d="M30 8l4 6h-8z" fill="' + INK + '" opacity=".6"/><circle cx="30" cy="16" r="3" fill="none" stroke="' + INK + '" stroke-width="1.6"/>' +
+      '<path d="M30 19c12 0 20 10 20 24s-8 27-20 27-20-13-20-27 8-24 20-24z" fill="' + RED + '"/>' +
+      '<text x="30" y="56" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="30" font-weight="800" fill="var(--mj-face)">' + n + '</text>';
+  }
+  function kibble(f) {
+    if (f < 9) return paws(f + 1);
+    if (f < 18) return bones(f - 8);
+    if (f < 27) return tag(f - 17);
+    if (f < 31) return wind(f - 27);
+    if (f === 31) return '<circle cx="30" cy="42" r="20" fill="' + RED + '"/><path d="M13 34c8 6 26 6 34 0M13 50c8-6 26-6 34 0" stroke="var(--mj-face)" stroke-width="2.6" fill="none"/>';
+    if (f === 32) return '<path d="M8 40h44l-6 22H14z" fill="' + GREEN + '"/><path d="M14 40c2-10 30-10 32 0" fill="' + GOLD + '"/><circle cx="22" cy="35" r="3" fill="var(--mj-orange)"/><circle cx="34" cy="33" r="3" fill="var(--mj-orange)"/>';
+    if (f === 33) return dragon(2);
+    if (f < 38) return flower(f - 34);
+    return season(f - 38);
+  }
+
+  /* ---------- Simple set: one big number or letter, coloured by suit ---------- */
+
+  function big(text, c, sub, subC) {
+    return '<text x="30" y="52" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="44" font-weight="800" fill="' + c + '">' + text + '</text>' +
+      (sub ? '<text x="30" y="72" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="700" letter-spacing="1" fill="' + (subC || c) + '">' + sub + '</text>' : '');
+  }
+  function simple(f) {
+    if (f < 9) return '<circle cx="30" cy="14" r="5" fill="' + BLUE + '"/>' + big(f + 1, BLUE, 'DOTS');
+    if (f < 18) return '<rect x="27" y="7" width="6" height="14" rx="3" fill="' + GREEN + '"/>' + big(f - 8, GREEN, 'BAMBOO');
+    if (f < 27) return '<rect x="25" y="9" width="10" height="10" rx="2" fill="' + RED + '"/>' + big(f - 17, RED, 'NUMBER');
+    if (f < 31) return big('ESWN'[f - 27], INK, ['EAST', 'SOUTH', 'WEST', 'NORTH'][f - 27]);
+    if (f < 34) return big(['R', 'G', 'W'][f - 31], [RED, GREEN, BLUE][f - 31], 'DRAGON');
+    if (f < 38) return big('F' + (f - 33), 'var(--mj-purple)', 'FLOWER');
+    return big('S' + (f - 37), 'var(--mj-orange)', 'SEASON');
+  }
+
+  var SETS = { classic: classic, kibble: kibble, simple: simple };
+  function face(f, set) { return (SETS[set] || classic)(f); }
+
+  function defs(set) {
+    var s = '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" id="mj-defs"><defs>';
+    for (var f = 0; f < 42; f++) s += '<symbol id="mj-' + f + '" viewBox="0 0 60 80">' + face(f, set) + '</symbol>';
     return s + '</defs></svg>';
   }
 
-  root.MahjongTiles = { face: face, defs: defs };
+  root.MahjongTiles = { face: face, defs: defs, SETS: Object.keys(SETS) };
 })(typeof self !== 'undefined' ? self : this);
