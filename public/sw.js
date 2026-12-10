@@ -5,9 +5,8 @@
 // common/, icons/*.vN.*) never change, so they come from the cache. The pages
 // go to the network first and fall back to the cache offline, so an update is
 // never hidden behind a stale copy. Bump VERSION whenever a file below changes.
-// Activating deletes every other cache on this origin, including the old
-// Five Letters ones ("fiveletters-*").
-const VERSION = 'kibble-1.2.0'
+// Activating deletes every other cache on this origin.
+const VERSION = 'kibble-1.3.0'
 const FILES = [
   '/', '/2048/', '/sudoku/', '/manifest.v5.webmanifest', '/favicon.ico',
   '/css/style.v4.css', '/js/app.v3.js', '/js/words.v1.js',
@@ -18,7 +17,7 @@ const FILES = [
   '/minesweeper/assets/1.0.0/style.css', '/minesweeper/assets/1.0.0/mines.js', '/minesweeper/assets/1.0.0/app.js',
   '/solitaire/assets/1.0.0/style.css', '/solitaire/assets/1.0.0/cards.js', '/solitaire/assets/1.0.0/app.js',
   '/shared/mini.1.1.0.css', '/shared/mini.1.1.0.js', '/shared/mini-dog.1.1.0.webp',
-  '/common/kibble.1.1.0.css', '/common/kibble.1.1.0.js',
+  '/common/kibble.1.1.0.css', '/common/kibble.1.2.0.js',
   '/icons/icon.v3.svg', '/icons/favicon.v3.ico', '/icons/apple-touch-icon.v3.png',
   '/icons/icon-192.v3.png', '/icons/icon-512.v3.png', '/icons/maskable-512.v3.png',
 ]
