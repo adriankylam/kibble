@@ -1,5 +1,5 @@
 // Kibble checks on top of .github/smoke.mjs. Called once per page, size and theme.
-//   - every page shows the Kibble header with the same game switch, the right
+//   - every page shows the Kibble header (icon + name linking home) with the same game switch, the right
 //     game marked, the app switcher in the top-right corner, and ?solo hides
 //     them;
 //   - the switch links go to the other games;
@@ -14,7 +14,10 @@ export default async function (page, { name, colorScheme, pagePath, fail }) {
   const current = await page.locator('.kb-switch a[aria-current="page"]').textContent().catch(() => null);
   if (current !== NAMES[pagePath]) fail(`switch marks "${current}", expected "${NAMES[pagePath]}"`);
   if (name === 'desktop' && !(await page.locator('.kb-head .kb-brand').isVisible())) fail('Kibble name is not visible');
-  if (await page.locator('.kb-head .kb-brand img').count()) fail('the logo next to the name should be gone');
+  const icon = page.locator('.kb-head .kb-brand img.mini-brand-icon');
+  if (!(await icon.isVisible())) fail('the Kibble icon is not shown beside the name');
+  else if (!(await icon.evaluate((img) => img.complete && img.naturalWidth > 0))) fail('the Kibble icon did not load');
+  if ((await page.locator('.kb-head .kb-brand').getAttribute('href')) !== '/') fail('the Kibble icon + name should link to the Kibble home page');
   const apps = await page.locator('.mini-apps > summary').boundingBox();
   const width = page.viewportSize().width;
   if (!apps || Math.round(apps.y) !== 4 || Math.round(width - apps.x - apps.width) !== 8) fail(`app switcher is not in the top-right corner (${JSON.stringify(apps)})`);
