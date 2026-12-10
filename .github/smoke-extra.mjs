@@ -87,6 +87,17 @@ async function playGame(page, pagePath, fail) {
     await page.waitForFunction(() => window.__nonograms.current && window.__nonograms.current.pz.tutorial);
     for (const i of [5, 6, 7, 8, 9]) await page.locator('#g' + i).tap();
     if (!(await page.locator('#tut-step').textContent()).includes('2 of')) fail('filling row 2 should move the tutorial on');
+    // The maker: draw a 5×5 heart, check it, play it from its link.
+    await page.evaluate(() => { location.hash = 'make'; });
+    await page.waitForSelector('#make:not([hidden])');
+    await page.fill('#mk-w', '5'); await page.fill('#mk-h', '5'); await page.locator('#mk-size').tap();
+    for (const i of [1, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 22]) await page.locator(`#mk-board [data-i="${i}"]`).tap();
+    await page.waitForFunction(() => /one answer/i.test(document.querySelector('#mk-status').textContent), null, { timeout: 3000 }).catch(() => fail('a heart should check out as having one answer'));
+    await page.locator('#mk-play').tap();
+    await page.waitForFunction(() => window.__nonograms.current && window.__nonograms.current.pz.custom).catch(() => fail('Play it should open the made puzzle'));
+    // Any size of random grid.
+    await page.evaluate(() => { location.hash = 'random/12x7'; });
+    await page.waitForFunction(() => window.__nonograms.current && window.__nonograms.current.w === 12 && window.__nonograms.current.h === 7).catch(() => fail('a 12×7 random grid should open'));
   }
   if (pagePath === 'solitaire/') {
     // Deal a known Klondike game, tap the stock, then tap a card that can move.

@@ -1,8 +1,8 @@
 // Run with: npm test
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const N = require('../public/nonograms/assets/1.5.0/nonogram.js');
-const pack = require('../public/nonograms/assets/1.5.0/puzzles.js');
+const N = require('../public/nonograms/assets/1.6.0/nonogram.js');
+const pack = require('../public/nonograms/assets/1.6.0/puzzles.js');
 
 test('clues are the runs of filled cells', () => {
   const p = N.parse(['##.#.', '.....', '#####']);
@@ -67,7 +67,7 @@ test('lookahead solves what line logic alone cannot, and rates it', () => {
   assert.equal(N.rate(heart.w, heart.h, N.clues(heart)), 'easy');
 });
 
-const big = require('../public/nonograms/assets/1.5.0/big.js');
+const big = require('../public/nonograms/assets/1.6.0/big.js');
 function unpack(b64, size) {
   const bytes = Buffer.from(b64, 'base64'), rows = [];
   for (let r = 0; r < size; r++) {
@@ -108,7 +108,7 @@ test('the hard pools hold hard grids with one logical answer', () => {
   }
 });
 
-const chapters = require('../public/nonograms/assets/1.5.0/chapters.js');
+const chapters = require('../public/nonograms/assets/1.6.0/chapters.js');
 const KEY = '123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 test('every colour chapter picture has one logical answer and a colour for each cell', () => {
@@ -142,4 +142,25 @@ test('clue numbers grey once their run is closed off from either end', () => {
   assert.deepEqual(N.clueParts([1, 2, 1, 1, 0], [2, 1]), [false, false]); // a 1 where the 2 should be
   assert.deepEqual(N.clueParts([1, 1, 2, 1, 2], [2, 1]), [true, true]);
   assert.deepEqual(N.clueParts([0, 0, 0], []), []);
+});
+
+test('made puzzles round-trip through a share code', () => {
+  global.Nonogram = N;
+  const M = require('../public/nonograms/assets/1.6.0/maker.js');
+  const p = { w: 7, h: 5, color: 3, name: 'Café ☕', cells: Array.from({ length: 35 }, (_, i) => (i * 7) % 3 === 0 ? 1 : 0) };
+  const code = M.encode(p);
+  assert.match(code, /^[A-Za-z0-9_\-.]+$/);
+  assert.deepEqual(M.decode(code), p);
+  assert.equal(M.decode('nonsense!'), null);
+  assert.equal(M.decode(M.encode({ ...p, w: 40 })), null); // too wide
+  const pz = M.toPuzzle(code);
+  assert.equal(pz.rows.length, 5);
+  assert.equal(pz.name, 'Café ☕');
+  assert.equal(pz.id, M.toPuzzle(M.encode({ ...p, name: 'other' })).id); // the id is the picture, not the name
+  // The checker: a heart has one answer; a 2×2 checkerboard patch has two.
+  const heart = ['.#.#.', '#####', '#####', '.###.', '..#..'].join('').split('').map((c) => (c === '#' ? 1 : 0));
+  assert.equal(M.verdict({ w: 5, h: 5, cells: heart }).kind, 'ok');
+  const twoWays = new Array(25).fill(0); twoWays[0] = twoWays[6] = 1;
+  assert.equal(M.verdict({ w: 5, h: 5, cells: twoWays }).kind, 'many');
+  assert.equal(M.verdict({ w: 5, h: 5, cells: new Array(25).fill(0) }).kind, 'empty');
 });
