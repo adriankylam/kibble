@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="https://adrianlam.com/shared/1/mini.css">
   <script src="../shared/mini.1.2.0.js"></script>
   <script src="../shared/mini-stats.1.0.0.js" defer></script>
-  <link rel="stylesheet" href="assets/1.3.0/style.css">
+  <link rel="stylesheet" href="assets/1.4.0/style.css">
   <link rel="stylesheet" href="../common/kibble.1.1.3.css">
   <link rel="stylesheet" href="../common/game-head.1.1.0.css">
   <link rel="stylesheet" href="../common/options.1.0.0.css">
@@ -63,15 +63,19 @@
   <main>
     <section id="game">
       <header>
+        <button type="button" class="sd-btn" id="hint" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Hint</button>
         <span id="timer">00:00:00</span>
       </header>
       <div id="board" data-mini-keys="help"></div>
+      <div id="pad" class="pad" role="group" aria-label="Number pad" hidden>
+        <button type="button" data-digit="1">1</button><button type="button" data-digit="2">2</button><button type="button" data-digit="3">3</button><button type="button" data-digit="4">4</button><button type="button" data-digit="5">5</button><button type="button" data-digit="6">6</button><button type="button" data-digit="7">7</button><button type="button" data-digit="8">8</button><button type="button" data-digit="9">9</button><button type="button" data-digit="0" aria-label="Clear" title="Clear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11v12H9l-6-6z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg></button>
+      </div>
       <p id="message" hidden></p>
     </section>
   </main>
 
-  <script src="assets/1.3.0/boards.js"></script>
-  <script src="assets/1.3.0/app.js"></script>
+  <script src="assets/1.4.0/boards.js"></script>
+  <script src="assets/1.4.0/app.js"></script>
   <script type="application/json" id="mini-help">{
     "groups": [
       ["Board", [

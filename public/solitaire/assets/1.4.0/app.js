@@ -20,6 +20,51 @@
   var prefs = Object.assign({ game: 'klondike', draw: 1, suits: 1, auto: true }, read(PREFS, {}));
   var stats = read(STATS, {});
 
+  // Options (common/options.*.js), kept in solitaire:prefs with the game.
+  var opts = window.KibbleOptions ? window.KibbleOptions.create({
+    game: 'solitaire', name: 'Solitaire', prefs: prefs, save: function () { write(PREFS, prefs); },
+    defaults: { draw: 1, suits: 1, auto: true, tapMove: true, hints: true, timer: true, confirm: true, felt: 'theme', back: 'blue', four: false, anim: 'normal', vibrate: true },
+    sections: [
+      { title: 'Rules', items: [
+        { type: 'seg', key: 'draw', label: 'Klondike: cards to turn', hint: 'Draw 3 is harder. Starts a new Klondike deal.', choices: [[1, 'Draw 1'], [3, 'Draw 3']] },
+        { type: 'seg', key: 'suits', label: 'Spider: suits', hint: 'More suits is harder. Starts a new Spider deal.', choices: [[1, '1 suit'], [2, '2 suits'], [4, '4 suits']] },
+      ] },
+      { title: 'Play', items: [
+        { type: 'switch', key: 'auto', label: 'Move safe cards up automatically', hint: 'Cards no longer needed on the table go to the foundations.' },
+        { type: 'switch', key: 'tapMove', label: 'Tap to move', hint: 'A tap sends a card to its best place. Off: drag cards yourself.' },
+        { type: 'switch', key: 'hints', label: 'Hint button', hint: 'Shows a move you could make (H).' },
+        { type: 'switch', key: 'timer', label: 'Show moves and time', hint: 'Best times still count.' },
+        { type: 'switch', key: 'confirm', label: 'Ask before a new deal', hint: 'Only when a game is under way.' },
+      ] },
+      { title: 'Look and feel', items: [
+        { type: 'seg', key: 'felt', label: 'Table', choices: [['theme', 'Plain'], ['green', 'Green'], ['blue', 'Blue'], ['red', 'Red']] },
+        { type: 'swatch', key: 'back', label: 'Card backs', choices: [['blue', 'Blue', '#3b6fd8'], ['red', 'Red', '#c8372d'], ['green', 'Green', '#2f8f5b'], ['purple', 'Purple', '#7a4fc9'], ['black', 'Black', '#2b2f36']] },
+        { type: 'switch', key: 'four', label: 'Four-colour suits', hint: 'Clubs green and diamonds blue, so every suit looks different.' },
+        { type: 'seg', key: 'anim', label: 'Card movement', choices: [['normal', 'Normal'], ['fast', 'Fast'], ['off', 'Instant']] },
+        { type: 'switch', key: 'vibrate', label: 'Vibration', hint: 'A buzz when you win, where the phone supports it.' },
+      ] },
+    ],
+    onChange: function (key) { onOption(key); },
+    data: { prefixes: ['solitaire'], stats: ['solitaire:stats'], statsHint: 'Clear your wins, streaks and best times.' }
+  }) : null;
+  function inProgress() { return st && !done && counted; }
+  function askNew() { return !prefs.confirm || !inProgress() || confirm('Start a new deal? This game will count as a loss.'); }
+  function applyLook() {
+    var root = document.documentElement;
+    root.dataset.solFelt = prefs.felt;
+    root.dataset.solBack = prefs.back;
+    root.dataset.solAnim = prefs.anim;
+    root.classList.toggle('sol-four', !!prefs.four);
+    $('#hint').hidden = !prefs.hints;
+    document.querySelector('.bar .stat').hidden = !prefs.timer;
+  }
+  function onOption(key) {
+    if (key === 'draw') { $('#draw').value = String(prefs.draw); if (st.game === 'klondike' && askNew()) newGame('klondike'); }
+    if (key === 'suits') { $('#suits').value = String(prefs.suits); if (st.game === 'spider' && askNew()) newGame('spider'); }
+    if (key === 'auto') { $('#auto').checked = prefs.auto; if (prefs.auto) autoStep(); }
+    applyLook();
+  }
+
   var st = null, history = [], elapsed = 0, startedAt = 0, tick = 0, done = false, counted = false;
   var els = {};     // card uid -> element
   var slots = {};   // pile address -> placeholder element
@@ -186,7 +231,7 @@
       el.className = 'card';
       el.dataset.u = x.u;
       el.innerHTML = cardHTML(x.c);
-      el.classList.add(S.red(x.c) ? 'red' : 'black');
+      el.classList.add(S.red(x.c) ? 'red' : 'black', 's' + S.suit(x.c));
       table.appendChild(el); els[x.u] = el;
     });
   }
@@ -334,7 +379,7 @@
     save(); status();
     table.classList.add('cheer');
     setTimeout(function () { table.classList.remove('cheer'); }, 1600);
-    if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
+    if (prefs.vibrate && navigator.vibrate) navigator.vibrate([20, 40, 20]);
     showWon(true);
   }
   function showWon(fresh) {
@@ -426,6 +471,7 @@
   table.addEventListener('lostpointercapture', function (e) { if (press) endPress(e); });
 
   function tap(at, i) {
+    if (!prefs.tapMove) return;
     var m = S.bestMoveFor(st, at, i);
     if (m && m.from[0] === 'f' && m.to[0] === 't') m = null; // a tap never pulls a card off a foundation
     if (m) doMove(m.from, m.idx, m.to);
@@ -466,7 +512,7 @@
   document.querySelectorAll('[data-game]').forEach(function (b) {
     b.addEventListener('click', function () { switchGame(b.dataset.game); });
   });
-  $('#new').addEventListener('click', function () { newGame(st.game); });
+  $('#new').addEventListener('click', function () { if (askNew()) newGame(st.game); });
   $('#again').addEventListener('click', function () { newGame(st.game); });
   $('#undo').addEventListener('click', undo);
   $('#hint').addEventListener('click', hint);
@@ -480,19 +526,20 @@
     toast('Back to the start of this deal. Undo brings it back.');
   });
   $('#draw').value = String(prefs.draw);
-  $('#draw').addEventListener('change', function () { prefs.draw = +this.value; write(PREFS, prefs); newGame('klondike'); });
+  $('#draw').addEventListener('change', function () { prefs.draw = +this.value; write(PREFS, prefs); if (opts) opts.refresh(); newGame('klondike'); });
   $('#suits').value = String(prefs.suits);
-  $('#suits').addEventListener('change', function () { prefs.suits = +this.value; write(PREFS, prefs); newGame('spider'); });
+  $('#suits').addEventListener('change', function () { prefs.suits = +this.value; write(PREFS, prefs); if (opts) opts.refresh(); newGame('spider'); });
   $('#auto').checked = prefs.auto;
-  $('#auto').addEventListener('change', function () { prefs.auto = this.checked; write(PREFS, prefs); if (prefs.auto) autoStep(); });
+  $('#auto').addEventListener('change', function () { prefs.auto = this.checked; write(PREFS, prefs); if (opts) opts.refresh(); if (prefs.auto) autoStep(); });
+  applyLook();
 
   document.addEventListener('keydown', function (e) {
     if (e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return;
     if (e.target.closest && e.target.closest('input, select, textarea')) return;
     var k = e.key.toLowerCase();
     if (k === 'z' || k === 'u') undo();
-    else if (k === 'h') hint();
-    else if (k === 'n') newGame(st.game);
+    else if (k === 'h' && prefs.hints) hint();
+    else if (k === 'n') { if (askNew()) newGame(st.game); }
     else if (k === 'd' || k === ' ') doDraw();
     else if (k === 'f') finish();
     else if (k === '1') switchGame('klondike');
@@ -521,9 +568,3 @@
   };
 })();
 
-// The shared Options panel (common/options.*.js): a popover under the gear on
-// desktop, a bottom sheet on phones.
-if (window.KibbleOptions) window.KibbleOptions.create({
-  game: 'solitaire', name: 'Solitaire', prefsKey: null, defaults: {}, sections: [],
-  data: { prefixes: ['solitaire'], stats: ['solitaire:stats'], statsHint: 'Clear your wins, streaks and best times.' }
-});

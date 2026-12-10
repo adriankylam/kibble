@@ -59,6 +59,7 @@ async function checkOptions(page, name, fail) {
   } else if (Math.round(box.y + box.height) !== vp.height || Math.round(box.width) !== vp.width) fail(`Options panel is not a bottom sheet on a phone (${JSON.stringify(box)})`);
   if (box.y + box.height > vp.height + 1) fail('Options panel runs off the screen');
   if (!(await dlg.locator('.kgo-game h3').count())) fail('Options panel has no This game section');
+  if ((await dlg.locator('h3').count()) < 2) fail('Options panel has no game options, only This game');
   await page.keyboard.press('Escape');
   if (await dlg.count()) fail('Esc did not close the Options panel');
   else if (name === 'desktop' && !(await gear.evaluate((b) => b === document.activeElement))) fail('focus did not go back to the gear');

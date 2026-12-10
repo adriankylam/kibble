@@ -1,7 +1,7 @@
 // Run with: npm test
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const L = require('../public/letters/assets/1.2.0/letters.js');
+const L = require('../public/letters/assets/1.3.0/letters.js');
 
 test('every daily wheel has a full-wheel word and 15 to 45 answers', () => {
   for (let n = 1; n <= L.WHEELS.length; n += 37) {

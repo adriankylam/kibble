@@ -6,8 +6,8 @@ const ROWS = 6
 // Daily #1 is 1 January 2026. Months are 0-based in JS, so 0 is January.
 const EPOCH = new Date(2026, 0, 1)
 const STORE = 'fiveletters:'
-const FLIP_MS = 300 // delay between tiles flipping
-const REVEAL_MS = FLIP_MS * (LEN - 1) + 500
+let FLIP_MS = 300 // delay between tiles flipping (0 with animations off)
+let REVEAL_MS = FLIP_MS * (LEN - 1) + 500
 
 const chunk = (s) => s.match(/.{5}/g)
 const ANSWER_LIST = chunk(ANSWERS)
@@ -41,7 +41,7 @@ const save = (key, value) => {
 
 const isFirstVisit = localStorage.getItem(STORE + 'settings') === null && localStorage.getItem(STORE + 'games') === null
 // The theme lives in shared/mini.*.js (window.MiniTheme); an old saved theme is migrated from here once.
-const settings = { hard: false, contrast: false, ...load('settings', {}) }
+const settings = { hard: false, contrast: false, layout: 'qwerty', swap: false, keyColours: true, anim: true, vibrate: true, ...load('settings', {}) }
 delete settings.theme
 // Daily games by puzzle number: { guesses: [], hard, result: 'won' | 'lost' | undefined, late: true if played on a later day }
 const games = load('games', {})
@@ -243,14 +243,23 @@ const renderBoard = () => {
   }
 }
 
-const KEYS = ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-']
+const LAYOUTS = {
+  qwerty: ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'],
+  azerty: ['azertyuiop', 'qsdfghjklm', '+wxcvbn-'],
+  qwertz: ['qwertzuiop', 'asdfghjkl', '+yxcvbnm-'],
+  abc: ['abcdefghij', 'klmnopqrs', '+tuvwxyz-'],
+}
 const ENTER_ICON = 'Enter'
 const BACK_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1zM12 9l6 6M18 9l-6 6"/></svg>'
 
 const buildKeyboard = () => {
-  KEYS.forEach((letters, i) => {
-    const row = el('div', 'krow' + (i === 1 ? ' spacer' : ''))
+  keyboard.replaceChildren()
+  const layout = LAYOUTS[settings.layout] || LAYOUTS.qwerty
+  layout.forEach((letters, i) => {
+    const row = el('div', 'krow' + (i === 1 && letters.length < 10 ? ' spacer' : ''))
+    // Swapped: Delete on the left, Enter on the right.
+    if (settings.swap && i === 2) letters = '-' + letters.slice(1, -1) + '+'
     for (const k of letters) {
       const b = el('button', 'key')
       b.type = 'button'
@@ -271,6 +280,9 @@ const buildKeyboard = () => {
     }
     keyboard.append(row)
   })
+  if (game) renderKeyboard()
+}
+const wireKeyboard = () => {
   // Keep focus off the on-screen keys, so a later Enter on a real keyboard submits the guess
   // instead of pressing the last key tapped.
   keyboard.addEventListener('pointerdown', (e) => e.target.closest('.key') && e.preventDefault())
@@ -296,7 +308,7 @@ const renderKeyboard = () => {
     const k = b.dataset.key
     if (k.length !== 1) continue
     b.classList.remove('correct', 'present', 'absent')
-    if (best[k]) b.classList.add(best[k])
+    if (best[k] && settings.keyColours) b.classList.add(best[k])
     b.setAttribute('aria-label', best[k] ? `${k.toUpperCase()}, ${LABEL[best[k]]}` : k.toUpperCase())
   }
 }
@@ -381,6 +393,7 @@ const shake = (msg) => {
   row.classList.remove('shake')
   void row.offsetWidth
   row.classList.add('shake')
+  if (settings.vibrate && navigator.vibrate) navigator.vibrate(40)
   toast(msg)
   announce(msg)
 }
@@ -582,6 +595,21 @@ const saveSettings = () => save('settings', settings)
 
 $('#set-hard').checked = settings.hard
 $('#set-contrast').checked = settings.contrast
+
+// More options: keyboard layout, swap Enter and Delete, keyboard colours,
+// animations and vibration.
+const applyMotion = () => {
+  FLIP_MS = settings.anim ? 300 : 0
+  REVEAL_MS = settings.anim ? FLIP_MS * (LEN - 1) + 500 : 0
+  document.documentElement.classList.toggle('no-anim', !settings.anim)
+}
+applyMotion()
+$('#set-layout').value = settings.layout
+$('#set-layout').addEventListener('change', (e) => { settings.layout = e.target.value; saveSettings(); buildKeyboard() })
+for (const [id, key, after] of [['set-swap', 'swap', buildKeyboard], ['set-keycolours', 'keyColours', renderKeyboard], ['set-anim', 'anim', applyMotion], ['set-vibrate', 'vibrate', null]]) {
+  $('#' + id).checked = settings[key]
+  $('#' + id).addEventListener('change', (e) => { settings[key] = e.target.checked; saveSettings(); if (after) after() })
+}
 showTheme()
 document.addEventListener('mini:theme', showTheme)
 
@@ -732,6 +760,7 @@ if ('serviceWorker' in navigator && isSecureContext) {
 
 applyContrast()
 buildKeyboard()
+wireKeyboard()
 fromHash()
 if (isFirstVisit) {
   saveSettings()

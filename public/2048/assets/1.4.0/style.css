@@ -10,7 +10,8 @@
   --super: #1f2933;
   --size: min(92vw, 440px);
   --gap: calc(var(--size) * 0.028);
-  --tile: calc((var(--size) - var(--gap) * 5) / 4);
+  --n: 4;
+  --tile: calc((var(--size) - var(--gap) * (var(--n) + 1)) / var(--n));
   --slide: 120ms;
 }
 
@@ -100,6 +101,7 @@ button.primary:hover { background: var(--mini-accent-hover); }
 .board-wrap { position: relative; }
 
 #board {
+  --tile: calc((var(--size) - var(--gap) * (var(--n) + 1)) / var(--n));
   position: relative;
   width: var(--size);
   height: var(--size);
@@ -115,7 +117,8 @@ button.primary:hover { background: var(--mini-accent-hover); }
 
 .cells {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(var(--n), 1fr);
+  grid-auto-rows: 1fr;
   gap: var(--gap);
   height: 100%;
 }
@@ -217,3 +220,40 @@ button.primary:hover { background: var(--mini-accent-hover); }
   :root { --slide: 0ms; }
   .tile, #overlay, #bump.show { animation: none !important; transition: none !important; }
 }
+
+/* Undo, beside the scores. */
+.undo { display: inline-flex; align-items: center; gap: 6px; align-self: stretch; order: -1; margin-right: auto; padding: 0.4rem 0.9rem; }
+.undo svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.undo:disabled { opacity: .45; cursor: default; box-shadow: none; border-color: var(--line); }
+
+/* Options: no animations. */
+.no-anim .tile, .no-anim .tile.new, .no-anim .tile.merged, .no-anim #overlay, .no-anim #bump.show { animation: none !important; transition: none !important; }
+
+/* Options: warm tiles. */
+[data-tiles="warm"] .tile[data-value="2"]    { background: #f7efe3; color: var(--tile-ink); }
+[data-tiles="warm"] .tile[data-value="4"]    { background: #f3e2c6; color: var(--tile-ink); }
+[data-tiles="warm"] .tile[data-value="8"]    { background: #f4c38c; color: var(--tile-ink); }
+[data-tiles="warm"] .tile[data-value="16"]   { background: #f2a36a; color: #fff; }
+[data-tiles="warm"] .tile[data-value="32"]   { background: #ee8455; color: #fff; }
+[data-tiles="warm"] .tile[data-value="64"]   { background: #e5623b; color: #fff; }
+[data-tiles="warm"] .tile[data-value="128"]  { background: #e3c45a; color: #fff; }
+[data-tiles="warm"] .tile[data-value="256"]  { background: #ddb43f; color: #fff; }
+[data-tiles="warm"] .tile[data-value="512"]  { background: #d4a32b; color: #fff; }
+[data-tiles="warm"] .tile[data-value="1024"] { background: #c8921c; color: #fff; }
+[data-tiles="warm"] .tile[data-value="2048"] { background: #b7410e; }
+
+/* Options: contrast tiles, steps that differ in lightness as well as hue
+   (readable with colour blindness), with bold outlines. */
+[data-tiles="contrast"] .tile { box-shadow: inset 0 0 0 2px rgb(0 0 0 / .35); font-weight: 800; }
+[data-tiles="contrast"] .tile[data-value="2"]    { background: #ffffff; color: #111; }
+[data-tiles="contrast"] .tile[data-value="4"]    { background: #fde68a; color: #111; }
+[data-tiles="contrast"] .tile[data-value="8"]    { background: #fbbf24; color: #111; }
+[data-tiles="contrast"] .tile[data-value="16"]   { background: #f97316; color: #111; }
+[data-tiles="contrast"] .tile[data-value="32"]   { background: #38bdf8; color: #111; }
+[data-tiles="contrast"] .tile[data-value="64"]   { background: #0284c7; color: #fff; }
+[data-tiles="contrast"] .tile[data-value="128"]  { background: #1e3a8a; color: #fff; }
+[data-tiles="contrast"] .tile[data-value="256"]  { background: #7c3aed; color: #fff; }
+[data-tiles="contrast"] .tile[data-value="512"]  { background: #4c1d95; color: #fff; }
+[data-tiles="contrast"] .tile[data-value="1024"] { background: #111827; color: #fde68a; }
+[data-tiles="contrast"] .tile[data-value="2048"] { background: #000; color: #fbbf24; box-shadow: inset 0 0 0 3px #fbbf24; }
+[data-tiles="contrast"] .tile[data-value="super"] { background: #000; color: #fff; }

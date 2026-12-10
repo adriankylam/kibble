@@ -3,8 +3,32 @@
   "use strict";
 
   const SAVE_KEY = "2048:game";
-  const BEST_KEY = "2048:best";
-  const SLIDE_MS = 120;
+  const BEST_KEY = "2048:best"; // the 4×4 best; other sizes use "2048:best:<n>"
+  const PREFS_KEY = "2048:prefs";
+  const SPEEDS = { normal: 120, fast: 60, off: 0 };
+
+  // Options (common/options.*.js): board size, motion, helpers, tile colours.
+  const DEFAULTS = { size: 4, anim: "normal", bump: true, undo: true, tiles: "blue", confirm: true, swipe: "normal" };
+  const opts = window.KibbleOptions ? window.KibbleOptions.create({
+    game: "2048", name: "2048", prefsKey: PREFS_KEY, defaults: DEFAULTS,
+    sections: [
+      { title: "Game", items: [
+        { type: "seg", key: "size", label: "Board size", hint: "Bigger boards are easier and longer. Each size keeps its own best score.", choices: [[3, "3×3"], [4, "4×4"], [5, "5×5"], [6, "6×6"]] },
+        { type: "switch", key: "undo", label: "Undo", hint: "Take back your last move (U or Z)." },
+        { type: "switch", key: "confirm", label: "Ask before a new game", hint: "So a stray tap doesn't throw away a good run." },
+        { type: "seg", key: "swipe", label: "Swipe distance", hint: "How far a finger has to move to count as a swipe.", choices: [["short", "Short"], ["normal", "Normal"], ["long", "Long"]] },
+      ] },
+      { title: "Look and motion", items: [
+        { type: "seg", key: "tiles", label: "Tile colours", hint: "Contrast uses bold, colour-blind-friendly steps.", choices: [["blue", "Blue"], ["warm", "Warm"], ["contrast", "Contrast"]] },
+        { type: "seg", key: "anim", label: "Animations", hint: "How fast tiles slide and merge.", choices: [["normal", "Normal"], ["fast", "Fast"], ["off", "Off"]] },
+        { type: "switch", key: "bump", label: "Show points gained", hint: "A +N pops up by the score after each merge." },
+      ] },
+    ],
+    onChange: (key) => onOption(key),
+    data: { prefixes: ["2048"], stats: ["2048:best*"], statsLabel: "Reset best scores", statsHint: "Set the best score for every board size back to 0.", statsConfirm: "Reset your best 2048 scores?" },
+  }) : null;
+  const prefs = opts ? opts.prefs : { ...DEFAULTS };
+  let slideMs = SPEEDS[prefs.anim] ?? 120;
 
   const board = document.getElementById("board");
   const tileLayer = document.getElementById("tiles");
@@ -27,9 +51,16 @@
     }
   })();
 
-  let state = load() || Game.newGame();
+  let state = load() || Game.newGame(Math.random, sizeOf(prefs.size));
+  // A saved game keeps its own size.
+  if (state.size !== prefs.size && opts) { prefs.size = state.size; opts.save(); opts.refresh(); }
   let best = Math.max(readBest(), state.score);
+  let prev = null; // the state before the last move, for Undo
   const elements = new Map(); // tile id -> element
+  const undoBtn = document.getElementById("undo");
+
+  function sizeOf(n) { return [3, 4, 5, 6].includes(n) ? n : 4; }
+  function bestKey() { return state && state.size !== 4 ? BEST_KEY + ":" + state.size : BEST_KEY; }
 
   // --- Storage ---
 
@@ -43,14 +74,14 @@
   }
 
   function readBest() {
-    const value = storage ? Number(storage.getItem(BEST_KEY)) : 0;
+    const value = storage ? Number(storage.getItem(bestKey())) : 0;
     return Number.isFinite(value) && value > 0 ? value : 0;
   }
 
   function save() {
     if (!storage) return;
     storage.setItem(SAVE_KEY, JSON.stringify(state));
-    storage.setItem(BEST_KEY, String(best));
+    storage.setItem(bestKey(), String(best));
   }
 
   // --- Rendering ---
@@ -81,7 +112,7 @@
       elements.delete(tile.id);
       el.style.zIndex = 0;
       place(el, tile);
-      setTimeout(() => el.remove(), SLIDE_MS);
+      setTimeout(() => el.remove(), slideMs);
     }
 
     for (const tile of state.tiles) {
@@ -90,6 +121,8 @@
       else elements.set(tile.id, createTile(tile, animate));
     }
 
+    undoBtn.hidden = !prefs.undo;
+    undoBtn.disabled = !prev;
     scoreEl.textContent = state.score;
     bestEl.textContent = best;
     board.setAttribute("aria-label", describeBoard());
@@ -131,7 +164,7 @@
   }
 
   function showBump(gained) {
-    if (!gained) return;
+    if (!gained || !prefs.bump) return;
     bumpEl.textContent = "+" + gained;
     bumpEl.classList.remove("show");
     void bumpEl.offsetWidth; // Restart the animation.
@@ -143,6 +176,7 @@
   function move(direction) {
     const result = Game.move(state, direction);
     if (!result.moved) return;
+    prev = { state, best };
     state = result.state;
     best = Math.max(best, state.score);
     save();
@@ -150,13 +184,59 @@
     showBump(result.gained);
   }
 
-  function restart() {
-    for (const el of elements.values()) el.remove();
-    elements.clear();
-    state = Game.newGame();
+  function inProgress() {
+    return state.score > 0 && Game.status(state) === "playing";
+  }
+
+  function restart(ask = true) {
+    if (ask && prefs.confirm && inProgress() && !confirm("Start a new game? This one will be lost.")) return false;
+    clearTiles();
+    prev = null;
+    state = Game.newGame(Math.random, sizeOf(prefs.size));
+    best = Math.max(readBest(), 0);
+    layout();
     save();
     render([], true);
     announcer.textContent = "New game";
+    return true;
+  }
+
+  function clearTiles() {
+    for (const el of elements.values()) el.remove();
+    elements.clear();
+  }
+
+  function undo() {
+    if (!prev || !prefs.undo) return;
+    state = prev.state;
+    best = prev.best;
+    prev = null;
+    clearTiles();
+    save();
+    render([], false);
+    announcer.textContent = "Move undone";
+  }
+
+  // The grid of empty cells and the size and speed CSS needs.
+  function layout() {
+    const n = state.size;
+    board.style.setProperty("--n", n);
+    const cells = board.querySelector(".cells");
+    if (cells.children.length !== n * n) cells.innerHTML = "<div></div>".repeat(n * n);
+    const root = document.documentElement;
+    root.style.setProperty("--slide", slideMs + "ms");
+    root.dataset.tiles = prefs.tiles;
+    root.classList.toggle("no-anim", prefs.anim === "off");
+  }
+
+  function onOption(key) {
+    if (key === "anim") slideMs = SPEEDS[prefs.anim] ?? 120;
+    if (key === "size" && prefs.size !== state.size) {
+      if (!restart()) { prefs.size = state.size; opts.save(); opts.refresh(); }
+      return;
+    }
+    layout();
+    render([], false);
   }
 
   function keepGoing() {
@@ -175,7 +255,10 @@
   const CODES = { KeyW: "up", KeyS: "down", KeyA: "left", KeyD: "right" };
 
   document.addEventListener("keydown", (event) => {
+    if (event.target.closest && event.target.closest("dialog")) return;
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.code === "KeyZ") { event.preventDefault(); undo(); return; }
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if ((event.code === "KeyU" || event.code === "KeyZ") && !(event.target.closest && event.target.closest("input, select, textarea"))) { event.preventDefault(); undo(); return; }
     if (event.target.closest && event.target.closest("button, a")) {
       if (!KEYS[event.key]) return; // Let Enter/Space activate buttons.
     }
@@ -196,22 +279,18 @@
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
     start = null;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < ({ short: 14, normal: 24, long: 44 }[prefs.swipe] || 24)) return;
     if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? "right" : "left");
     else move(dy > 0 ? "down" : "up");
   });
   board.addEventListener("pointercancel", () => { start = null; });
 
-  document.getElementById("new-game").addEventListener("click", restart);
-  document.getElementById("retry").addEventListener("click", restart);
+  document.getElementById("new-game").addEventListener("click", () => restart());
+  document.getElementById("retry").addEventListener("click", () => restart(false));
+  undoBtn.addEventListener("click", undo);
   continueBtn.addEventListener("click", keepGoing);
 
+  layout();
   render([], false);
 })();
 
-// The shared Options panel (common/options.*.js): a popover under the gear on
-// desktop, a bottom sheet on phones.
-if (window.KibbleOptions) window.KibbleOptions.create({
-  game: '2048', name: '2048', prefsKey: '2048:prefs', defaults: {}, sections: [],
-  data: { prefixes: ['2048'], stats: ['2048:best'], statsLabel: 'Reset best score', statsHint: 'Set your best score back to 0.', statsConfirm: 'Reset your best 2048 score?' }
-});
