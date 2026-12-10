@@ -78,13 +78,6 @@ button { font: inherit; color: inherit; }
   padding: 4px 12px 0;
 }
 
-/* Header */
-.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; }
-.top-right { display: flex; gap: 4px; }
-.title { text-align: center; }
-h1 { margin: 0; font-size: 1.5rem; line-height: 1.2; font-weight: 750; letter-spacing: -.01em; }
-.subtitle { margin: 0; font-size: .85rem; color: var(--muted); }
-
 .icon-btn {
   display: inline-grid; place-items: center;
   width: 40px; height: 40px; border: 0; border-radius: 10px;
@@ -95,19 +88,6 @@ h1 { margin: 0; font-size: 1.5rem; line-height: 1.2; font-weight: 750; letter-sp
 .icon-btn svg .fill { fill: currentColor; }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-/* Mode switch */
-.modes {
-  display: flex; gap: 4px; align-self: center;
-  margin: 4px 0 8px; padding: 4px; border-radius: 999px;
-  background: var(--surface); box-shadow: var(--shadow);
-}
-.mode {
-  border: 0; background: transparent; cursor: pointer;
-  padding: 6px 14px; border-radius: 999px; font-size: .9rem; color: var(--muted);
-}
-.mode:hover { color: var(--text); }
-.mode[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); font-weight: 600; }
 
 /* Board */
 .board-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 0; }
@@ -292,6 +272,5 @@ h3 { margin: 18px 0 8px; font-size: .8rem; text-transform: uppercase; letter-spa
 @media (max-height: 640px) {
   .key { height: 46px; }
   .board-actions { min-height: 176px; }
-  .modes { margin: 2px 0 4px; }
   .app { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
 }

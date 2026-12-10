@@ -15,13 +15,9 @@ for (let n = 0; n < 9; n++) {
 }
 
 const $ = (sel) => document.querySelector(sel);
-const menu = $('#menu');
-const gameView = $('#game');
 const board = $('#board');
 const timer = $('#timer');
 const message = $('#message');
-const continueButton = $('#continue');
-const level = $('#level');
 
 // { difficulty, givens: string of 81 digits, values: number[81] (0 = empty), seconds, solved }
 let game = null;
@@ -53,33 +49,23 @@ function save() {
   if (game) localStorage.setItem(SAVE_KEY, JSON.stringify(game));
 }
 
-function hasSavedGame() {
-  const saved = load();
-  return saved !== null && !saved.solved;
-}
-
-function showMenu() {
-  save();
-  game = null;
-  continueButton.hidden = !hasSavedGame();
-  gameView.hidden = true;
-  menu.hidden = false;
+// True once the player has filled in a cell of an unsolved game.
+function inProgress() {
+  return game !== null && !game.solved && game.values.some((v, i) => v !== Number(game.givens[i]));
 }
 
 function startGame(state) {
   game = state;
-  menu.hidden = true;
-  gameView.hidden = false;
   render();
 }
 
-function newGame(difficulty) {
-  if (hasSavedGame() && !confirm('Start a new game? Your saved game will be lost.')) return;
+function newGame(difficulty, focus = true) {
+  if (inProgress() && !confirm('Start a new game? Your saved game will be lost.')) return;
   const list = BOARDS[difficulty];
   const givens = list[Math.floor(Math.random() * list.length)];
   startGame({ difficulty, givens, values: [...givens].map(Number), seconds: 0, solved: false });
   save();
-  cells[game.values.indexOf(0)].focus();
+  if (focus) cells[game.values.indexOf(0)].focus();
 }
 
 function conflicts() {
@@ -106,7 +92,7 @@ function render() {
     input.classList.toggle('conflict', bad.has(i));
   });
     board.classList.toggle('solved', game.solved);
-  level.textContent = game.difficulty || '';
+  document.querySelectorAll('[data-difficulty]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.difficulty === game.difficulty)));
   message.hidden = !game.solved;
   message.textContent = game.solved ? `Solved in ${formatTime(game.seconds)}!` : '';
   timer.textContent = formatTime(game.seconds);
@@ -167,11 +153,12 @@ setInterval(() => {
 document.addEventListener('visibilitychange', save);
 window.addEventListener('pagehide', save);
 
-menu.addEventListener('click', (e) => {
-  const difficulty = e.target.dataset.difficulty;
-  if (difficulty) newGame(difficulty);
+document.querySelectorAll('[data-difficulty]').forEach((b) => {
+  b.addEventListener('click', () => newGame(b.dataset.difficulty));
 });
-continueButton.addEventListener('click', () => startGame(load()));
-$('#back').addEventListener('click', showMenu);
+$('#new').addEventListener('click', () => newGame(game.difficulty));
 
-showMenu();
+// Pick up the saved game, or start an easy one.
+const saved = load();
+if (saved && BOARDS[saved.difficulty]) startGame(saved);
+else newGame('easy', false);

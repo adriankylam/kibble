@@ -14,8 +14,9 @@
   <script src="../common/kibble.1.2.0.js"></script>
   <link rel="stylesheet" href="../shared/mini.1.1.0.css">
   <script src="../shared/mini.1.1.0.js"></script>
-  <link rel="stylesheet" href="assets/1.0.0/style.css">
+  <link rel="stylesheet" href="assets/1.1.0/style.css">
   <link rel="stylesheet" href="../common/kibble.1.1.0.css">
+  <link rel="stylesheet" href="../common/game-head.1.0.0.css">
 </head>
 <body>
   <div class="mini-bar">
@@ -40,22 +41,31 @@
     <nav class="kb-switch" aria-label="Games"><a href="/">Fetch</a><a href="/letters/">Letters</a><a href="/sudoku/">Sudoku</a><a href="/nonograms/">Nonograms</a><a href="/minesweeper/" aria-current="page">Mines</a><a href="/solitaire/">Solitaire</a><a href="/2048/">2048</a></nav>
   </header>
 
-  <main class="ms">
-    <div class="ms-head">
-      <h1>Mines</h1>
-      <div class="seg" role="radiogroup" aria-label="Difficulty" id="levels">
-        <button role="radio" data-level="easy" aria-checked="true">Easy</button>
-        <button role="radio" data-level="medium" aria-checked="false">Medium</button>
-        <button role="radio" data-level="hard" aria-checked="false">Hard</button>
+  <div class="kg-head">
+    <div class="kg-top">
+      <div class="kg-title">
+        <h1>Mines</h1>
+        <p class="kg-sub" id="sub">Clear the field without setting off a mine.</p>
+      </div>
+      <div class="kg-icons">
+        <button type="button" class="kg-icon" id="btn-stats" aria-label="Statistics" title="Statistics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-9"/></svg></button>
       </div>
     </div>
+    <div class="kg-bar">
+      <div class="kg-seg" role="radiogroup" aria-label="Difficulty" id="levels">
+        <button type="button" role="radio" data-level="easy" aria-checked="true">Easy</button>
+        <button type="button" role="radio" data-level="medium" aria-checked="false">Medium</button>
+        <button type="button" role="radio" data-level="hard" aria-checked="false">Hard</button>
+      </div>
+      <button type="button" class="kg-new" id="new" title="New game (N)">New game</button>
+    </div>
+  </div>
 
+  <main class="ms">
     <div class="ms-status">
       <span class="counter" title="Mines left"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mine"/></svg><span id="left">10</span><span class="visually-hidden"> mines left</span></span>
-      <button id="new" class="primary" type="button">New game</button>
       <span class="counter" title="Time"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg><span id="time">0:00</span></span>
     </div>
-
     <div class="ms-wrap">
       <div id="board" role="grid" aria-label="Minefield" tabindex="0"></div>
     </div>
@@ -64,9 +74,6 @@
     <div class="ms-tools">
       <button id="mode" type="button" aria-pressed="false" title="Flag mode (tap to flag)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flag"/></svg><span>Flag mode</span>
-      </button>
-      <button id="btn-stats" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-9"/></svg><span>Stats</span>
       </button>
       <label class="switch" title="Every board can be cleared by logic, with no 50/50 guesses">
         <input type="checkbox" id="noguess" checked><span>No guessing</span>
@@ -91,8 +98,8 @@
     <symbol id="i-mine" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></g><circle cx="12" cy="12" r="6" fill="currentColor"/><circle cx="10" cy="10" r="1.6" fill="var(--shine, #fff)"/></symbol>
   </svg>
 
-  <script src="assets/1.0.0/mines.js"></script>
-  <script src="assets/1.0.0/app.js"></script>
+  <script src="assets/1.1.0/mines.js"></script>
+  <script src="assets/1.1.0/app.js"></script>
   <script type="application/json" id="mini-help">{
     "groups": [
       ["Board", [
