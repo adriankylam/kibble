@@ -67,15 +67,19 @@ select.btn { padding-right: 8px; }
   font-size: calc(var(--cw) * .3); line-height: 1; overflow: hidden;
 }
 .card.red { color: var(--red); }
-.card .ix { position: absolute; left: 6%; top: 4%; display: flex; flex-direction: column; align-items: center; font-weight: 800; }
-.card .ix b { font-size: 1em; letter-spacing: -0.06em; }
-.card .ix i { font-style: normal; font-size: .92em; margin-top: .06em; }
-.card .ix2 { position: absolute; right: 6%; bottom: 4%; display: flex; flex-direction: column; align-items: center; font-weight: 800; transform: rotate(180deg); }
-.card .ix2 b { letter-spacing: -0.06em; }
-.card .ix2 i { font-style: normal; font-size: .92em; }
-.card .pip { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.9em; font-weight: 700; padding-top: 12%; }
-.table.spider .card .ix i, .narrow .card .ix i { font-size: .85em; }
-.card.down { background: repeating-linear-gradient(45deg, var(--back-a) 0 5px, var(--back-b) 5px 10px); border-color: var(--back-b); }
+.card svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; fill: currentColor; overflow: visible; }
+.card text { font-family: var(--mini-font); font-weight: 750; letter-spacing: -0.02em; }
+.card .court { fill: currentColor; fill-opacity: .07; stroke: currentColor; stroke-opacity: .35; stroke-width: 1.5; }
+.card .court-r { font-family: Georgia, "Times New Roman", serif; font-weight: 700; letter-spacing: 0; }
+.card .sm { display: none; }
+.table.small .card .sm { display: inline; }
+.table.small .card .lg { display: none; }
+.card.down {
+  background: repeating-linear-gradient(45deg, var(--back-a) 0 4px, var(--back-b) 4px 8px); border-color: var(--back-b);
+  box-shadow: inset 0 0 0 calc(var(--cw) * .045) var(--back-b), inset 0 0 0 calc(var(--cw) * .06) rgb(255 255 255 / .45), var(--shadow);
+}
+.card.down[data-at^="t"] { box-shadow: var(--shadow); }
+.card.down[data-at="stock"] { box-shadow: inset 0 0 0 calc(var(--cw) * .045) var(--back-b), inset 0 0 0 calc(var(--cw) * .06) rgb(255 255 255 / .45); }
 .card.down > * { visibility: hidden; }
 .card.down { cursor: default; }
 .card.lift { transition: none; box-shadow: 0 10px 22px rgb(20 30 45 / .3); }
@@ -87,8 +91,6 @@ select.btn { padding-right: 8px; }
 .table.cheer .card { animation: cheer .6s ease-in-out 2 alternate; }
 @keyframes cheer { to { margin-top: -10px; } }
 
-/* Small cards: corner index only, no big pip. */
-.table.small .card .pip, .table.small .card .ix2 { display: none; }
 
 .won { text-align: center; padding: 16px 0 4px; animation: rise .4s both; }
 .won h2 { margin: 0; font-size: 1.35rem; }

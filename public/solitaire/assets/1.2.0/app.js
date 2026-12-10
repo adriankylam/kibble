@@ -109,9 +109,61 @@
     return out;
   }
 
+  /* Card faces: one small SVG per card, drawn in a 100 x 140 box so it scales
+     with the card. Suits are our own paths (not font glyphs, which some phones
+     draw as colour emoji). Rank top left and suit top right, so both still show
+     when cards overlap in a column. Two bodies: pips and framed court cards for
+     big cards, one large suit for small cards (.table.small). */
+  var SUIT_PATHS = [
+    // spade
+    '<path d="M10 1C6 5 1.5 8 1.5 11.6c0 2.5 2 4.2 4.2 4.2 1.4 0 2.6-.6 3.3-1.7-.2 2-.9 3.6-2.3 4.9h6.6c-1.4-1.3-2.1-2.9-2.3-4.9.7 1.1 1.9 1.7 3.3 1.7 2.2 0 4.2-1.7 4.2-4.2C18.5 8 14 5 10 1z"/>',
+    // heart
+    '<path d="M10 18.6C4.6 14.4 1.2 11 1.2 7c0-2.8 2.1-4.8 4.6-4.8 1.8 0 3.3 1 4.2 2.6.9-1.6 2.4-2.6 4.2-2.6 2.5 0 4.6 2 4.6 4.8 0 4-3.4 7.4-8.8 11.6z"/>',
+    // diamond
+    '<path d="M10 1.2 17 10l-7 8.8L3 10z"/>',
+    // club
+    '<circle cx="10" cy="5.6" r="4.3"/><circle cx="5.1" cy="11.2" r="4.3"/><circle cx="14.9" cy="11.2" r="4.3"/><path d="M8.6 9h2.8l.1 3c.3 2.8 1.2 4.9 2.6 6.4H6.9c1.4-1.5 2.3-3.6 2.6-6.4z"/>',
+  ];
+  (function addSuitSymbols() {
+    var defs = '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>';
+    SUIT_PATHS.forEach(function (p, i) { defs += '<symbol id="kb-suit' + i + '" viewBox="0 0 20 20">' + p + '</symbol>'; });
+    document.body.insertAdjacentHTML('afterbegin', defs + '</defs></svg>');
+  })();
+
+  function pip(s, cx, cy, size, flip) {
+    var h = size / 2;
+    return '<use href="#kb-suit' + s + '" x="' + (cx - h) + '" y="' + (cy - h) + '" width="' + size + '" height="' + size + '"' +
+      (flip ? ' transform="rotate(180 ' + cx + ' ' + cy + ')"' : '') + '/>';
+  }
+  // Pip centres for 2..10 in the 100 x 140 box (body runs y 44..126).
+  var L = 31, C = 50, R = 69, T = 46, B = 124, M = 85;
+  var R4 = [T, T + 26, B - 26, B];
+  var PIPS = {
+    2: [[C, T], [C, B]],
+    3: [[C, T], [C, M], [C, B]],
+    4: [[L, T], [R, T], [L, B], [R, B]],
+    5: [[L, T], [R, T], [C, M], [L, B], [R, B]],
+    6: [[L, T], [R, T], [L, M], [R, M], [L, B], [R, B]],
+    7: [[L, T], [R, T], [C, (T + M) / 2], [L, M], [R, M], [L, B], [R, B]],
+    8: [[L, T], [R, T], [C, (T + M) / 2], [L, M], [R, M], [C, (M + B) / 2], [L, B], [R, B]],
+    9: [[L, R4[0]], [R, R4[0]], [L, R4[1]], [R, R4[1]], [C, M], [L, R4[2]], [R, R4[2]], [L, R4[3]], [R, R4[3]]],
+    10: [[L, R4[0]], [R, R4[0]], [C, T + 13], [L, R4[1]], [R, R4[1]], [L, R4[2]], [R, R4[2]], [C, B - 13], [L, R4[3]], [R, R4[3]]],
+  };
+
+  function rankText(r, x, y, size, wide) {
+    return '<text x="' + x + '" y="' + y + '" font-size="' + size + '"' + (r === '10' ? ' textLength="' + wide + '" lengthAdjust="spacingAndGlyphs"' : '') + '>' + r + '</text>';
+  }
+
   function cardHTML(c) {
-    var r = S.RANKS[S.rank(c) - 1], s = S.SUITS[S.suit(c)];
-    return '<span class="ix"><b>' + r + '</b><i>' + s + '</i></span><span class="pip">' + (S.rank(c) > 10 ? r : s) + '</span><span class="ix2"><b>' + r + '</b><i>' + s + '</i></span>';
+    var n = S.rank(c), r = S.RANKS[n - 1], s = S.suit(c), body = '';
+    if (n === 1) body = pip(s, 50, 86, 46);
+    else if (n <= 10) PIPS[n].forEach(function (p) { body += pip(s, p[0], p[1], 19, p[1] > M + 1); });
+    else body = '<rect class="court" x="17" y="40" width="66" height="91" rx="7"/>' +
+      '<text class="court-r" x="50" y="94" font-size="44" text-anchor="middle">' + r + '</text>' + pip(s, 50, 112, 18);
+    return '<svg viewBox="0 0 100 140" aria-hidden="true">' +
+      '<g class="lg">' + rankText(r, 8, 29, 27, 30) + pip(s, 83, 19, 17) + body + '</g>' +
+      '<g class="sm">' + rankText(r, 7, 40, 40, 42) + pip(s, 83, 20, 24) + pip(s, 50, 95, 52) + '</g>' +
+      '</svg>';
   }
 
   function buildTable() {
@@ -163,7 +215,7 @@
     table.style.setProperty('--cw', g.cw + 'px');
     table.style.setProperty('--ch', g.ch + 'px');
     table.style.width = g.W + 'px';
-    table.classList.toggle('small', g.cw < 56);
+    table.classList.toggle('small', g.cw < 64);
     if (instant) table.classList.add('instant');
     var maxBottom = g.top + g.ch;
     var z = 1;
@@ -180,7 +232,10 @@
     });
     // Stock: a slightly stepped pile so its size shows.
     var sp = slotPos('stock');
-    st.stock.forEach(function (x, i) { place(x, sp.x + Math.floor(i / 10) * 1.5, sp.y - Math.floor(i / 10) * 1.5, z++, { at: 'stock', i: i }); });
+    st.stock.forEach(function (x, i) {
+      var step = Math.min(3, Math.floor(i / 8)) * 1.5;
+      place(x, sp.x + step, sp.y - step, z++, { at: 'stock', i: i });
+    });
     if (slots.stock) slots.stock.classList.toggle('empty', !st.stock.length);
     if (slots.stock) slots.stock.classList.toggle('can-recycle', !st.stock.length && st.waste.length > 0);
     // Waste: Klondike draw 3 fans the top three sideways.
