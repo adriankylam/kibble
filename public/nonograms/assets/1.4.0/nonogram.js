@@ -47,6 +47,29 @@
     return true;
   }
 
+  // Which clue numbers are already accounted for? Walks in from each end of
+  // a line in play (0 unknown, 1 filled, 2 crossed) while every cell is
+  // decided, matching closed runs to the clue in order. A run counts once a
+  // cross or the edge closes it. A finished line (lineDone) greys them all.
+  function clueParts(line, clue) {
+    var done = clue.map(function () { return false; });
+    if (!clue.length) return done;
+    if (lineDone(line, clue) && line.indexOf(0) === -1) return done.map(function () { return true; });
+    function walk(cells, order) {
+      var k = 0, n = 0, i;
+      for (i = 0; i < cells.length && k < order.length; i++) {
+        if (cells[i] === 0) return;
+        if (cells[i] === 1) n++;
+        else if (n) { if (n !== clue[order[k]]) return; done[order[k]] = true; k++; n = 0; }
+      }
+      if (i === cells.length && n && k < order.length && n === clue[order[k]]) done[order[k]] = true;
+    }
+    var fwd = clue.map(function (_, i) { return i; });
+    walk(line, fwd);
+    walk(line.slice().reverse(), fwd.slice().reverse());
+    return done;
+  }
+
   // Solved when every row and column matches its clue. (Any grid that matches
   // all clues counts, though the puzzles here have exactly one.)
   function solved(grid, w, h, cl) {
@@ -254,7 +277,7 @@
   }
 
   return {
-    runs: runs, parse: parse, clues: clues, lineDone: lineDone, solved: solved,
+    runs: runs, parse: parse, clues: clues, lineDone: lineDone, clueParts: clueParts, solved: solved,
     solveLine: solveLine, propagate: propagate, countSolutions: countSolutions, solve: solve, rate: rate,
     generate: generate, seeded: seeded, row: row, col: col,
   };
