@@ -1,4 +1,4 @@
-/* Kibble game head 1.0.0: the title and options block every game shares, so
+/* Kibble game head 1.1.0: the title and options block every game shares, so
    each game's name, options and New game button sit in the same place.
 
    It lines up with the Kibble header above it (same width and side padding),
@@ -8,7 +8,8 @@
      .kg-head
        .kg-top         row 1: title and subtitle on the left,
          .kg-title       icon buttons on the right in this order:
-         .kg-icons       How to play, Statistics, Settings
+         .kg-icons       How to play, Statistics, Settings, then the
+                         Options gear (.kg-options) that kibble.*.js adds
        .kg-bar         row 2: mode or difficulty switch (.kg-seg) on the
                        left, the main action (.kg-new, "New game") on the right.
                        Views inside a game put their back link (.kg-back)
@@ -48,7 +49,7 @@
   display: inline-grid; place-items: center;
   width: 40px; height: 40px; border-radius: 10px; color: var(--mini-text);
 }
-.kg-head .kg-icon:hover { background: var(--mini-surface); box-shadow: inset 0 0 0 1px var(--mini-line); }
+.kg-head .kg-icon:hover, .kg-head .kg-icon[aria-expanded="true"] { background: var(--mini-surface); box-shadow: inset 0 0 0 1px var(--mini-line); }
 .kg-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .kg-icon svg .fill, .kg-icon svg .dot { fill: currentColor; }
 
@@ -85,6 +86,32 @@
 }
 .kg-back:hover { border-color: var(--mini-accent); }
 .kg-back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Options menu (added by kibble.*.js): a small card under the gear with the
+   stand-alone link. */
+.kg-options { position: relative; display: inline-flex; }
+.kg-menu {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 40;
+  min-width: 248px; max-width: calc(100vw - 24px); padding: 6px;
+  background: var(--mini-bg, var(--mini-surface)); color: var(--mini-text);
+  border: 1px solid var(--mini-line); border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .18);
+}
+.kg-menu[hidden] { display: none; }
+.kg-head .kg-menu-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px;
+  border-radius: 8px; color: var(--mini-text); text-decoration: none; text-align: left;
+  font: 400 14px/1.3 var(--mini-font);
+}
+.kg-head .kg-menu-item:hover, .kg-head .kg-menu-item:focus-visible { background: var(--mini-surface); outline: none; }
+.kg-menu-item svg { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--mini-accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.kg-menu-item b { display: block; font-weight: 600; }
+.kg-menu-item small { display: block; color: var(--mini-muted); font-size: 12.5px; }
+
+/* Games with their own settings dialog show one of these two rows. */
+.kg-full-row, .kb-solo .kg-solo-row { display: none !important; }
+.kb-solo .kg-full-row { display: flex !important; }
+a.btn[data-kg-solo-link], a.btn[data-kg-full-link] { text-decoration: none; display: inline-block; }
 
 @media (max-width: 640px) {
   .kg-head { padding-top: 12px; }

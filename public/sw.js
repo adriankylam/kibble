@@ -10,7 +10,7 @@
 // The shared stylesheet is live on adrianlam.com, so it goes to the network
 // first and falls back to the copy cached on the last visit. The app switcher's
 // list (adrianlam.com/apps/) is a frame and is never cached here.
-const VERSION = 'kibble-1.9.1'
+const VERSION = 'kibble-1.10.0'
 const FILES = [
   '/', '/2048/', '/sudoku/', '/manifest.v6.webmanifest', '/favicon.ico',
   '/css/style.v5.css', '/js/app.v3.js', '/js/words.v1.js',
@@ -22,7 +22,7 @@ const FILES = [
   '/solitaire/assets/1.2.0/style.css', '/solitaire/assets/1.2.0/cards.js', '/solitaire/assets/1.2.0/app.js',
   '/mahjong/assets/1.0.1/style.css', '/mahjong/assets/1.0.1/tiles.js', '/mahjong/assets/1.0.1/mahjong.js', '/mahjong/assets/1.0.1/app.js',
   '/shared/mini.1.2.0.js',
-  '/common/kibble.1.1.2.css', '/common/kibble.1.2.0.js', '/common/game-head.1.0.0.css',
+  '/common/kibble.1.1.2.css', '/common/kibble.1.3.0.js', '/common/game-head.1.1.0.css',
   '/icons/icon.v4.svg', '/icons/favicon.v4.ico', '/icons/apple-touch-icon.v4.png',
   '/icons/icon-192.v4.png', '/icons/icon-512.v4.png', '/icons/maskable-512.v4.png',
 ]
