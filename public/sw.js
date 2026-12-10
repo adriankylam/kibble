@@ -10,7 +10,7 @@
 // The shared stylesheet is live on adrianlam.com, so it goes to the network
 // first and falls back to the copy cached on the last visit. The app switcher's
 // list (adrianlam.com/apps/) is a frame and is never cached here.
-const VERSION = 'kibble-1.11.0'
+const VERSION = 'kibble-1.12.0'
 const FILES = [
   '/', '/2048/', '/sudoku/', '/manifest.v6.webmanifest', '/favicon.ico',
   '/css/style.v5.css', '/js/app.v3.js', '/js/words.v1.js',
