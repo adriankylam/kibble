@@ -164,3 +164,10 @@ $('#new').addEventListener('click', () => newGame(game.difficulty));
 const saved = load();
 if (saved && BOARDS[saved.difficulty]) startGame(saved);
 else newGame('easy', false);
+
+// The shared Options panel (common/options.*.js): a popover under the gear on
+// desktop, a bottom sheet on phones.
+if (window.KibbleOptions) window.KibbleOptions.create({
+  game: 'sudoku', name: 'Sudoku', prefsKey: 'sudoku:prefs', defaults: {}, sections: [],
+  data: { prefixes: ['sudoku'] }
+});

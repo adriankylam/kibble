@@ -520,3 +520,10 @@
     move: doMove, draw: doDraw, hint: hint, S: S,
   };
 })();
+
+// The shared Options panel (common/options.*.js): a popover under the gear on
+// desktop, a bottom sheet on phones.
+if (window.KibbleOptions) window.KibbleOptions.create({
+  game: 'solitaire', name: 'Solitaire', prefsKey: null, defaults: {}, sections: [],
+  data: { prefixes: ['solitaire'], stats: ['solitaire:stats'], statsHint: 'Clear your wins, streaks and best times.' }
+});

@@ -233,3 +233,10 @@
   // For tests in the browser console.
   window.__letters = { get wheel() { return w; }, get found() { return found; }, typeWord: function (s) { s.split('').forEach(typeLetter); enter(); } };
 })();
+
+// The shared Options panel (common/options.*.js): a popover under the gear on
+// desktop, a bottom sheet on phones.
+if (window.KibbleOptions) window.KibbleOptions.create({
+  game: 'letters', name: 'Letters', prefsKey: null, defaults: {}, sections: [],
+  data: { prefixes: ['letters'] }
+});

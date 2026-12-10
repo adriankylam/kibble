@@ -208,3 +208,10 @@
 
   render([], false);
 })();
+
+// The shared Options panel (common/options.*.js): a popover under the gear on
+// desktop, a bottom sheet on phones.
+if (window.KibbleOptions) window.KibbleOptions.create({
+  game: '2048', name: '2048', prefsKey: '2048:prefs', defaults: {}, sections: [],
+  data: { prefixes: ['2048'], stats: ['2048:best'], statsLabel: 'Reset best score', statsHint: 'Set your best score back to 0.', statsConfirm: 'Reset your best 2048 score?' }
+});
