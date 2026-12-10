@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds public/nonograms/assets/1.1.0/chapters.js from the pixel art in
+// Builds public/nonograms/assets/1.2.0/chapters.js from the pixel art in
 // tools/pictures/chapters/*.js.
 //
 //   node tools/build-chapters.mjs             # check, fix and write
@@ -16,10 +16,10 @@ import path from 'node:path';
 
 const require = createRequire(import.meta.url);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const N = require(path.join(root, 'public/nonograms/assets/1.1.0/nonogram.js'));
+const N = require(path.join(root, 'public/nonograms/assets/1.2.0/nonogram.js'));
 const PALETTE = require(path.join(root, 'tools/pictures/palette.js'));
 const ORDER = require(path.join(root, 'tools/pictures/chapters/order.js'));
-const OUT = path.join(root, 'public/nonograms/assets/1.1.0/chapters.js');
+const OUT = path.join(root, 'public/nonograms/assets/1.2.0/chapters.js');
 const KEY = '123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 const rand = N.seeded(424242);
@@ -49,6 +49,7 @@ let total = 0, changed = 0;
 for (const file of ORDER) {
   const ch = require(path.join(root, 'tools/pictures/chapters', file));
   const out = { id: ch.id, name: ch.name, blurb: ch.blurb, puzzles: [] };
+  if (ch.credit) out.credit = ch.credit;
   for (const pic of ch.pictures) {
     if (ids.has(pic.id)) throw new Error('duplicate id ' + pic.id);
     ids.add(pic.id);

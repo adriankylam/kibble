@@ -40,7 +40,7 @@
   var CHAPTERS = [];
   CHAPTERS.push({ id: 'warmup', name: 'Warm-up', blurb: 'Small grids to learn the ropes', puzzles: NonogramPack[0].puzzles.concat(NonogramPack[1].puzzles) });
   COLOR_CHAPTERS.forEach(function (ch) {
-    CHAPTERS.push({ id: ch.id, name: ch.name, blurb: ch.blurb, puzzles: ch.puzzles.map(function (p) {
+    CHAPTERS.push({ id: ch.id, name: ch.name, blurb: ch.blurb, credit: ch.credit, puzzles: ch.puzzles.map(function (p) {
       var colors = [];
       p.art.forEach(function (row) { for (var i = 0; i < row.length; i++) colors.push(row[i] === '.' ? null : p.palette[KEY.indexOf(row[i])]); });
       return { id: p.id, name: p.name, level: p.level, rows: p.art.map(function (r) { return r.replace(/[^.]/g, '#'); }), colors: colors };
@@ -156,6 +156,8 @@
     });
     $('#chapter-title').textContent = ch.name;
     $('#chapter-blurb').textContent = ch.blurb;
+    $('#chapter-credit').textContent = ch.credit ? 'Our own pictures, inspired by ' + ch.credit + '.' : '';
+    $('#chapter-credit').hidden = !ch.credit;
     $('#chapter-count').textContent = done + ' / ' + ch.puzzles.length;
     $('#chapter-bar').style.width = Math.round(done / ch.puzzles.length * 100) + '%';
     $('#chapter-tiles').innerHTML = html;
