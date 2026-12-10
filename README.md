@@ -5,7 +5,7 @@ Small games in one app, with a switch at the top to move between them. Live at *
 - **Fetch** (`/`): guess the day's five-letter word in six tries, plus Practice and Past days, stats, streaks, a share grid, hard mode and high contrast. Was Five Letters.
 - **Letters** (`/letters/`): make words from seven letters on a wheel, always using the middle one. A daily wheel plus practice wheels; ranks from Pup to Top dog.
 - **Sudoku** (`/sudoku/`): easy, medium and hard boards, saved as you go.
-- **Nonograms** (`/nonograms/`): over 220 picture puzzles in themed chapters that show in colour once solved, a hard daily grid (15×15 on weekdays, 20×20 at weekends) and random grids up to 25×25. Every grid can be solved by logic alone. Settings for mistakes (off, shown, or 3 lives), auto-cross, per-number greying, highlights, fill colour and left-handed tools; a Progress screen with a calendar of past dailies; and a guided tutorial at `#learn`.
+- **Nonograms** (`/nonograms/`): over 220 picture puzzles in themed chapters that show in colour once solved, a hard daily grid (15×15 on weekdays, 20×20 at weekends) and random grids up to 25×25. Every grid can be solved by logic alone. Settings for mistakes (off, shown, or 3 lives), auto-cross, per-number greying, highlights, fill colour and left-handed tools; a Progress screen with a calendar of past dailies; a guided tutorial at `#learn`; up to 3 stars per picture (no hints, no mistakes), a Gallery of solved pictures that replays each reveal, and 17 achievements.
 - **Mines** (`/minesweeper/`): minesweeper in three sizes, with a *No guessing* mode (on by default).
 - **Solitaire** (`/solitaire/`): Klondike, Spider and FreeCell, with undo, hints and stats for each.
 - **Mahjong** (`/mahjong/`): mahjong solitaire in eight layouts, from a quick 72-tile Pup to the classic 144-tile Turtle. Every deal can be cleared, and Shuffle keeps the tiles left clearable; undo, hints, zoom and best times for each layout.
@@ -38,7 +38,7 @@ New games use the shared title row in `public/common/game-head.*.css`: title and
 
 **Changing a file.** CSS, JS, icons and the manifest have a version in their name or path (`app.v3.js`, `assets/1.1.0/`). Give a changed file the next version, update its references in the pages, `sw.js` and `_headers`, and bump `VERSION` in `sw.js`.
 
-**Saved games** stay under the keys each game always used: `fiveletters:*` (Fetch), `2048:*`, `sudoku`, `letters:*`, `nonograms:*`, `mines:*`, `solitaire:*`, `mahjong:*`, and `mini:theme` for the theme.
+**Saved games** stay under the keys each game always used: `fiveletters:*` (Fetch), `2048:*`, `sudoku`, `letters:*`, `nonograms:*` (stars and achievements in `nonograms:stars` and `nonograms:awards`), `mines:*`, `solitaire:*`, `mahjong:*`, and `mini:theme` for the theme.
 
 ## Tests
 
