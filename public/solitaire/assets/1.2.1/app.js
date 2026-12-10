@@ -31,6 +31,9 @@
   function optsFor(game) { return game === 'klondike' ? { draw: prefs.draw } : game === 'spider' ? { suits: prefs.suits } : {}; }
   function statFor(game) { return stats[game] || (stats[game] = { played: 0, won: 0, streak: 0, bestStreak: 0, best: 0 }); }
 
+  // Analytics event (shared mini-stats script; no-op when tracking is off).
+  function track(name, label) { if (window.MiniStats) window.MiniStats.event(name, label); }
+
   function newGame(game, seed) {
     if (st && !done && counted) { statFor(st.game).streak = 0; write(STATS, stats); } // abandoning a started game ends the streak
     game = game || prefs.game;
@@ -323,6 +326,7 @@
   function win() {
     stopClock();
     done = true;
+    track('game_won', 'solitaire/' + st.game);
     var s = statFor(st.game), t = currentTime();
     s.won++; s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak);
     if (!s.best || t < s.best) s.best = t;

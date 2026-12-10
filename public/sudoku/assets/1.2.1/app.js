@@ -117,7 +117,9 @@ function onInput(i) {
   const digit = input.value.replace(/[^1-9]/g, '').slice(-1);
   game.values[i] = digit ? Number(digit) : 0;
   // Every board has one solution, so a full grid with no conflicts is solved.
+  const wasSolved = game.solved;
   game.solved = !game.values.includes(0) && conflicts().size === 0;
+  if (game.solved && !wasSolved && window.MiniStats) window.MiniStats.event('game_won', 'sudoku/' + game.difficulty);
   render();
   save();
 }

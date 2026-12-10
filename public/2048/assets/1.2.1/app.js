@@ -96,8 +96,15 @@
     renderOverlay();
   }
 
+  var lastStatus = null; // var: render() can run before this line
+
   function renderOverlay() {
     const s = Game.status(state);
+    // Count a win or a loss when it happens, not when a finished game is reopened.
+    if (lastStatus !== null && s !== lastStatus && s !== "playing" && window.MiniStats) {
+      window.MiniStats.event(s === "won" ? "game_won" : "game_lost", "2048");
+    }
+    lastStatus = s;
     overlay.hidden = s === "playing";
     if (s === "won") {
       overlayTitle.textContent = "You made 2048!";

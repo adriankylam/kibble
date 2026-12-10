@@ -34,6 +34,9 @@
     return l;
   }
 
+  // Analytics event (shared mini-stats script; no-op when tracking is off).
+  function track(name, label) { if (window.MiniStats) window.MiniStats.event(name, label); }
+
   function newGame(name) {
     level = name || level;
     settings.level = level;
@@ -154,6 +157,7 @@
 
   function finish() {
     stopClock();
+    track(board.status === 'won' ? 'game_won' : 'game_lost', 'minesweeper/' + level);
     var s = stats[level] = Object.assign({ played: 0, won: 0, streak: 0, bestStreak: 0, best: null }, stats[level]);
     s.played++;
     if (board.status === 'won') {

@@ -1,7 +1,7 @@
 // Run with: npm test
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const S = require('../public/solitaire/assets/1.2.0/cards.js');
+const S = require('../public/solitaire/assets/1.2.1/cards.js');
 
 const count = (st) => st.stock.length + st.waste.length + st.cells.filter(Boolean).length +
   st.found.reduce((n, f) => n + f.length, 0) + st.tab.reduce((n, p) => n + p.length, 0);

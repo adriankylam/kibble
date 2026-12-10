@@ -408,6 +408,7 @@ const submit = () => {
   const lost = !won && game.guesses.length === ROWS
   if (won) game.result = 'won'
   else if (lost) game.result = 'lost'
+  if (game.result && window.MiniStats) window.MiniStats.event(won ? 'game_won' : 'game_lost', 'fetch/' + game.mode)
   if (game.result && game.mode === 'daily') recordDaily(won, game.guesses.length)
   persist()
 
