@@ -9,7 +9,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 
-const GAMES = [['', 'Fetch'], ['letters/', 'Letters'], ['sudoku/', 'Sudoku'], ['nonograms/', 'Nonograms'], ['minesweeper/', 'Mines'], ['2048/', '2048']];
+const GAMES = [['', 'Fetch'], ['letters/', 'Letters'], ['sudoku/', 'Sudoku'], ['nonograms/', 'Nonograms'], ['minesweeper/', 'Mines'], ['solitaire/', 'Solitaire'], ['2048/', '2048']];
 const NAMES = Object.fromEntries(GAMES);
 const SWITCH = GAMES.map(([path, label]) => `/${path} ${label}`).join(' | ');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png',
@@ -122,6 +122,23 @@ async function playGame(page, pagePath, fail) {
     if (!pinned.scrolls || pinned.moved > 1) fail(`big board should scroll with pinned clues (${JSON.stringify(pinned)})`);
     const hinted = await page.evaluate(() => { window.__nonograms.hint(); return window.__nonograms.current.grid.some((v) => v); });
     if (!hinted) fail('a hint should mark a cell');
+  }
+  if (pagePath === 'solitaire/') {
+    // Deal a known Klondike game, tap the stock, then tap a card that can move.
+    await page.evaluate(() => window.__solitaire.deal('klondike', 12345));
+    await page.locator('.card[data-at="stock"]').last().tap();
+    if ((await page.evaluate(() => window.__solitaire.state.waste.length)) !== 1) fail('tapping the stock should turn a card over');
+    const m = await page.evaluate(() => { const s = window.__solitaire; return s.S.moves(s.state).find((x) => x.from[0] === 't' || x.from === 'waste'); });
+    if (m) {
+      const before = await page.evaluate(() => window.__solitaire.state.moves);
+      await page.locator(`.card[data-at="${m.from}"][data-i="${m.idx}"]`).tap();
+      if ((await page.evaluate(() => window.__solitaire.state.moves)) <= before) fail('tapping a movable card should move it');
+    }
+    for (const g of ['spider', 'freecell']) {
+      await page.evaluate((g) => { location.hash = g; }, g);
+      await page.waitForFunction((g) => window.__solitaire.state.game === g, g);
+      if ((await page.locator('.card').count()) !== (g === 'spider' ? 104 : 52)) fail(`${g} should show every card`);
+    }
   }
   if (pagePath === 'letters/') {
     await page.keyboard.press('Escape'); // first-visit help
