@@ -1,6 +1,7 @@
 // Kibble checks on top of .github/smoke.mjs. Called once per page, size and theme.
 //   - every page shows the Kibble header with the same game switch, the right
-//     game marked, and ?solo hides it;
+//     game marked, the app switcher in the top-right corner, and ?solo hides
+//     them;
 //   - the switch links go to the other games;
 //   - each new game can be played: Mines opens an area, a Nonogram can be
 //     solved, Letters takes a word, Solitaire deals and moves, Mahjong takes
@@ -12,7 +13,11 @@ const SWITCH = GAMES.map(([path, label]) => `/${path} ${label}`).join(' | ');
 export default async function (page, { name, colorScheme, pagePath, fail }) {
   const current = await page.locator('.kb-switch a[aria-current="page"]').textContent().catch(() => null);
   if (current !== NAMES[pagePath]) fail(`switch marks "${current}", expected "${NAMES[pagePath]}"`);
-  if (!(await page.locator('.kb-head .kb-brand').isVisible())) fail('Kibble brand is not visible');
+  if (name === 'desktop' && !(await page.locator('.kb-head .kb-brand').isVisible())) fail('Kibble name is not visible');
+  if (await page.locator('.kb-head .kb-brand img').count()) fail('the logo next to the name should be gone');
+  const apps = await page.locator('.mini-apps > summary').boundingBox();
+  const width = page.viewportSize().width;
+  if (!apps || Math.round(apps.y) !== 4 || Math.round(width - apps.x - apps.width) !== 8) fail(`app switcher is not in the top-right corner (${JSON.stringify(apps)})`);
   const shown = await page.locator('.kb-switch').evaluate((el) => getComputedStyle(el).display);
   if (!/flex/.test(shown)) fail(`Kibble header is unstyled (${shown})`);
   const links = await page.locator('.kb-switch a').evaluateAll((as) => as.map((a) => `${a.getAttribute('href')} ${a.textContent}`).join(' | '));
@@ -21,7 +26,7 @@ export default async function (page, { name, colorScheme, pagePath, fail }) {
   if (colorScheme === 'dark') {
     // ?solo: just the game.
     await page.goto(page.url().replace(/[?#].*$/, '') + '?solo', { waitUntil: 'networkidle' });
-    if (await page.locator('.kb-head').isVisible() || await page.locator('.mini-bar').isVisible()) fail('?solo still shows the header');
+    if (await page.locator('.kb-head').isVisible() || await page.locator('.mini-bar').isVisible() || await page.locator('.mini-apps').isVisible()) fail('?solo still shows the header');
   }
   if (name === 'phone' && colorScheme === 'light') await playGame(page, pagePath, fail);
 
