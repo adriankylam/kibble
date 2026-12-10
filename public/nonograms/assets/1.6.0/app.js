@@ -7,7 +7,7 @@
   var STARS = 'nonograms:stars', AWARDS = 'nonograms:awards';
   var EPOCH = new Date(2026, 0, 1); // Daily #1, same start as Fetch
   var $ = function (s) { return document.querySelector(s); };
-  var listEl = $('#list'), playEl = $('#play'), chapterEl = $('#chapter'), galleryEl = $('#gallery'), boardEl = $('#board'), timerEl = $('#timer');
+  var listEl = $('#list'), playEl = $('#play'), chapterEl = $('#chapter'), galleryEl = $('#gallery'), makeEl = $('#make'), boardEl = $('#board'), timerEl = $('#timer');
 
   var store = (function () {
     try { localStorage.setItem('nonograms:test', '1'); localStorage.removeItem('nonograms:test'); return localStorage; }
@@ -129,7 +129,13 @@
   }
   // 5×5 and 10×10 are made on the spot (line logic is enough); bigger sizes
   // pick from the hard pools. The seed is the pool position plus one.
+  // size is a number (square) or 'WxH' for a custom size, made on the spot.
   function randomPuzzle(size, seed) {
+    var m = /^(\d+)x(\d+)$/.exec(size);
+    if (m) {
+      var w = +m[1], h = +m[2];
+      return { id: 'r-' + size + '-' + seed, name: w + '×' + h + ' random', random: size, seed: seed, level: w * h <= 100 ? 'easy' : 'medium', rows: Nonogram.generate(w, h, Nonogram.seeded(seed)) };
+    }
     var pz = { id: 'r-' + size + '-' + seed, name: size + '×' + size + ' random', random: size, seed: seed }, list = pool(size);
     if (size >= 15 && list.length) {
       var e = list[(seed - 1) % list.length];
@@ -138,7 +144,7 @@
     return pz;
   }
   function newSeed(size) {
-    var list = pool(size);
+    var list = typeof size === 'number' ? pool(size) : [];
     return size >= 15 && list.length ? Math.floor(Math.random() * list.length) + 1 : Math.floor(Math.random() * 2147483647) + 1;
   }
 
@@ -183,12 +189,13 @@
     if (saved && saved.b) saved.b.forEach(function (i) { cur.bad[i] = 1; });
     cursor = 0;
     var t = $('#toast'); if (t) t.classList.remove('show');
-    listEl.hidden = true; chapterEl.hidden = true; galleryEl.hidden = true; playEl.hidden = false;
-    var back = pz.chapter ? '#c/' + pz.chapter : '#';
+    listEl.hidden = true; chapterEl.hidden = true; galleryEl.hidden = true; makeEl.hidden = true; playEl.hidden = false;
+    var back = pz.chapter ? '#c/' + pz.chapter : pz.custom ? '#make' : '#';
     if (pz.tutorial) tool = 1;
     $('#play-back').setAttribute('href', back); $('#solved-back').setAttribute('href', back);
-    $('#play-back-label').textContent = pz.chapter ? chapterOf[pz.chapter].name : 'Puzzles';
-    $('#solved-back').textContent = pz.chapter ? 'Back to ' + chapterOf[pz.chapter].name : 'All puzzles';
+    $('#play-back-label').textContent = pz.chapter ? chapterOf[pz.chapter].name : pz.custom ? 'Maker' : 'Puzzles';
+    $('#solved-back').textContent = pz.chapter ? 'Back to ' + chapterOf[pz.chapter].name : pz.custom ? 'All puzzles' : 'All puzzles';
+    if (pz.custom) $('#solved-back').setAttribute('href', '#');
     build(); render();
     if (!cur.done && !cur.over) startClock();
     showSolved(cur.done);
@@ -199,14 +206,14 @@
   function close() {
     if (cur) { stopClock(); saveProgress(); }
     cur = null;
-    playEl.hidden = true; chapterEl.hidden = true; galleryEl.hidden = true; listEl.hidden = false;
+    playEl.hidden = true; chapterEl.hidden = true; galleryEl.hidden = true; makeEl.hidden = true; listEl.hidden = false;
     renderList();
   }
 
   function openChapter(ch) {
     if (cur) { stopClock(); saveProgress(); }
     cur = null;
-    playEl.hidden = true; listEl.hidden = true; galleryEl.hidden = true; chapterEl.hidden = false;
+    playEl.hidden = true; listEl.hidden = true; galleryEl.hidden = true; makeEl.hidden = true; chapterEl.hidden = false;
     var done = 0, html = '';
     ch.puzzles.forEach(function (p, k) {
       var s = solvedTimes[p.id], pr = progress[p.id], w = p.rows[0].length, h = p.rows.length;
@@ -373,6 +380,7 @@
     var pz = cur.pz;
     if (pz.daily || pz.tutorial) return pz.name;
     if (pz.random) return pz.name;
+    if (pz.custom) return cur.done ? pz.name : 'Shared puzzle, ' + cur.w + '×' + cur.h;
     var ch = chapterOf[pz.chapter], n = ch.puzzles.indexOf(pz) + 1;
     return cur.done ? pz.name : ch.name + ' ' + n;
   }
@@ -537,7 +545,7 @@
     $('#hint').hidden = on || cur.over || !!cur.pz.tutorial;
     if (!on) return;
     var pz = cur.pz, t = solvedTimes[pz.id];
-    $('#solved-title').textContent = pz.tutorial ? 'Nicely done' : pz.daily ? 'Daily #' + pz.daily + ' solved' : pz.random ? 'Solved' : pz.name;
+    $('#solved-title').textContent = pz.custom ? pz.name : pz.tutorial ? 'Nicely done' : pz.daily ? 'Daily #' + pz.daily + ' solved' : pz.random ? 'Solved' : pz.name;
     var sub = pz.tutorial ? 'That’s all there is to it. Auto-cross (in Settings) crosses out finished lines for you.' : 'Time ' + fmt(cur.elapsed || t || 0);
     var st = pz.tutorial ? 0 : pz.random ? cur.stars || 1 : fresh ? cur.stars : starsFor(pz.id);
     $('#solved-stars').innerHTML = st ? starsHtml(st) : '';
@@ -552,11 +560,11 @@
     if (pz.daily && daily.streak && daily.last === dayNumber(new Date())) sub += ' · ' + daily.streak + '-day streak';
     $('#solved-sub').textContent = sub;
     var next = nextPuzzle();
-    $('#next').textContent = pz.random ? 'Another one' : next ? 'Next picture' : 'All chapters';
+    $('#next').textContent = pz.custom ? 'Make your own' : pz.random ? 'Another one' : next ? 'Next picture' : 'All chapters';
   }
   // Next unsolved picture in the same chapter, then in the chapters after it.
   function nextPuzzle() {
-    if (cur.pz.random || cur.pz.daily) return null;
+    if (cur.pz.random || cur.pz.daily || cur.pz.custom) return null;
     if (cur.pz.tutorial) return PACK.filter(function (p) { return !solvedTimes[p.id]; })[0] || PACK[0];
     var list = chapterOf[cur.pz.chapter].puzzles, start = list.indexOf(cur.pz), k;
     for (k = start + 1; k < list.length; k++) if (!solvedTimes[list[k].id]) return list[k];
@@ -759,6 +767,7 @@
   });
   $('#next').addEventListener('click', function () {
     if (cur.pz.random) { location.hash = 'random/' + cur.pz.random; route(true); return; }
+    if (cur.pz.custom) { location.hash = 'make'; return; }
     var n = nextPuzzle();
     location.hash = n ? 'p/' + n.id : '';
   });
@@ -886,6 +895,30 @@
   $('#cal-next').addEventListener('click', function () { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); renderCalendar(); });
   applyLook();
 
+  /* ---------- Maker and custom sizes ---------- */
+
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  var maker = null;
+  function openMaker(code) {
+    if (cur) { stopClock(); saveProgress(); }
+    cur = null;
+    playEl.hidden = true; listEl.hidden = true; chapterEl.hidden = true; galleryEl.hidden = true; makeEl.hidden = false;
+    maker = maker || NonogramMaker.create({ read: read, write: write, toast: toast, thumb: thumb, esc: esc, solved: function (id) { return !!solvedTimes[id]; } });
+    maker.show(code);
+    scrollTo(0, 0);
+  }
+  $('#custom-size').addEventListener('click', function () {
+    var last = prefs.customSize || [15, 10];
+    $('#size-w').value = last[0]; $('#size-h').value = last[1];
+    var d = $('#dlg-size'); d.showModal(); $('#size-w').focus();
+  });
+  $('#size-form').addEventListener('submit', function (e) {
+    if (e.submitter && e.submitter.value !== 'go') return;
+    var w = Math.max(5, Math.min(30, +$('#size-w').value || 15)), h = Math.max(5, Math.min(30, +$('#size-h').value || 10));
+    prefs.customSize = [w, h]; write(PREFS, prefs);
+    setTimeout(function () { location.hash = 'random/' + w + 'x' + h; }, 0);
+  });
+
   /* ---------- Gallery, achievements ---------- */
 
   function chapterStars(ch) { var n = 0; ch.puzzles.forEach(function (p) { n += starsFor(p.id); }); return n; }
@@ -893,7 +926,7 @@
   function openGallery() {
     if (cur) { stopClock(); saveProgress(); }
     cur = null;
-    playEl.hidden = true; listEl.hidden = true; chapterEl.hidden = true; galleryEl.hidden = false;
+    playEl.hidden = true; listEl.hidden = true; chapterEl.hidden = true; makeEl.hidden = true; galleryEl.hidden = false;
     var html = '', count = 0;
     CHAPTERS.forEach(function (ch) {
       var done = ch.puzzles.filter(function (p) { return solvedTimes[p.id]; });
@@ -1060,6 +1093,12 @@
     if (h === 'daily') return open(dailyPuzzle(new Date()));
     if (h === 'learn') { delete progress.tutorial; return open(TUTORIAL); }
     if (h === 'gallery') return openGallery();
+    if (h === 'make' || (m = /^make\/(.+)$/.exec(h))) return openMaker(h === 'make' ? null : m[1]);
+    if ((m = /^x\/(.+)$/.exec(h))) {
+      var shared = NonogramMaker.toPuzzle(m[1]);
+      if (shared) return open(shared);
+      toast('That puzzle link is broken');
+    }
     if ((m = /^again\/(.+)$/.exec(h)) && byId[m[1]]) { // play a solved picture again (best time and stars stay)
       delete progress[m[1]]; write(PROGRESS, progress);
       history.replaceState(null, '', '#p/' + m[1]);
@@ -1069,8 +1108,10 @@
       var d = new Date(+m[1], +m[2] - 1, +m[3]);
       if (d <= new Date() && dayNumber(d) >= 1) return open(dailyPuzzle(d));
     }
-    if ((m = /^random\/(5|10|15|20|25)$/.exec(h))) {
-      var size = +m[1], last = prefs['random' + size];
+    var custom = /^random\/(\d+)x(\d+)$/.exec(h);
+    if (custom && (+custom[1] < 5 || +custom[1] > 30 || +custom[2] < 5 || +custom[2] > 30)) custom = null;
+    if ((m = /^random\/(5|10|15|20|25)$/.exec(h)) || custom) {
+      var size = custom ? custom[1] + 'x' + custom[2] : +m[1], last = prefs['random' + size];
       // Keep the unfinished random grid; make a new one once it's solved (or on "Another one").
       if (fresh === true || !last || solvedTimes['r-' + size + '-' + last]) {
         if (last) { delete progress['r-' + size + '-' + last]; delete solvedTimes['r-' + size + '-' + last]; }
@@ -1113,6 +1154,7 @@
     zoomBy: zoomBy,
     opt: opt,
     showPicture: function (id) { showPicture(byId[id]); },
+    maker: function () { return maker; },
     awards: function () { return awards; },
     openDialog: openDialog,
   };
