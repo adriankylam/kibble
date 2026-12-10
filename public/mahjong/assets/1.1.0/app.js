@@ -240,7 +240,7 @@
     $('#pause').disabled = over || g.kind === 'tutorial';
     var matchFace = sel >= 0 && can('match') ? st.faces[sel] : null;
     var blackout = g.kind === 'daily' && g.day.challenge.id === 'blackout';
-    var marks = g.kind === 'daily' ? g.run.marks : {}, suit = g.kind === 'daily' && g.day.rules.suit ? D.SUITS.indexOf(g.day.rules.suit) : -1;
+    var marks = g.kind === 'daily' ? g.run.marks : {}, suit = g.kind === 'daily' && g.day.rules.suit ? g.day.rules.suit.from / 9 : -1;
     for (var i = 0; i < els.length; i++) {
       var gone = st.gone[i], free = !gone && M.isFree(pos, i, pr), el = els[i];
       el.classList.toggle('gone', gone);
@@ -288,7 +288,7 @@
     } else parts.push('<span>Time <b>' + fmt(currentTime()) + '</b></span>');
     if (c === 'rush') parts.unshift('<span>Matches <b>' + r.matches + ' / ' + rules.target + '</b></span>');
     else if (c === 'fortune') parts.unshift('<span>Score <b>' + r.score + ' / ' + rules.target + '</b></span><span>×<b>' + r.mult + '</b></span>');
-    else if (c === 'sweep') parts.unshift('<span>' + rules.suit.name + ' left <b>' + D.remainingSuit(g.day, g.st) + '</b></span>');
+    else if (c === 'sweep') parts.unshift('<span>' + rules.suit.name.charAt(0).toUpperCase() + rules.suit.name.slice(1) + ' left <b>' + D.remainingSuit(g.day, g.st) + '</b></span>');
     else parts.unshift('<span>Score <b>' + r.score + '</b>' + (r.mult > 1 ? ' ×' + r.mult : '') + '</span>');
     $('#hud').innerHTML = parts.join('');
   }
@@ -810,7 +810,7 @@
 
   // pointerup, not click, so a scroll or pinch on a zoomed board doesn't pick a tile.
   var down = null;
-  board.addEventListener('pointerdown', function (e) { if (!pinch) down = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
+  board.addEventListener('pointerdown', function (e) { board.classList.remove('kbd'); if (!pinch) down = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
   board.addEventListener('pointerup', function (e) {
     if (!down || down.id !== e.pointerId || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) { down = null; return; }
     down = null;
@@ -910,6 +910,7 @@
     if (e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return;
     if (e.target.closest && e.target.closest('input, select, textarea')) return;
     var k = e.key;
+    if (/^Arrow|^Enter$|^ $/.test(k)) board.classList.add('kbd');
     if (k === 'ArrowLeft') moveCursor(-1, 0);
     else if (k === 'ArrowRight') moveCursor(1, 0);
     else if (k === 'ArrowUp') moveCursor(0, -1);

@@ -163,9 +163,9 @@ select.btn { padding-right: 8px; }
 .tile.match::after { box-shadow: inset 0 0 0 3px var(--mj-green); background: rgb(31 125 82 / .14); }
 .hintanim .tile.tip { animation: pulse .8s ease-in-out 2; }
 @keyframes pulse { 50% { filter: brightness(1.15); margin-top: -3px; } }
-.tile.cursor { outline: 3px solid var(--mini-accent); outline-offset: 1px; }
+.kbd .tile.cursor { outline: 3px solid var(--mini-accent); outline-offset: 1px; }
 .board:focus { outline: none; }
-.board:focus-visible .tile.cursor { outline-width: 4px; }
+.kbd.board:focus-visible .tile.cursor { outline-width: 4px; }
 .noanim .tile { transition: none; }
 
 /* Turning a wide board on a phone */
