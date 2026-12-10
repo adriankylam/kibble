@@ -17,7 +17,7 @@ const FILES = [
   '/2048/assets/1.2.0/style.css', '/2048/assets/1.2.0/game.js', '/2048/assets/1.2.0/app.js',
   '/sudoku/assets/1.2.0/style.css', '/sudoku/assets/1.2.0/boards.js', '/sudoku/assets/1.2.0/app.js',
   '/letters/assets/1.1.0/style.css', '/letters/assets/1.1.0/words.js', '/letters/assets/1.1.0/letters.js', '/letters/assets/1.1.0/app.js',
-  '/nonograms/assets/1.3.0/style.css', '/nonograms/assets/1.3.0/nonogram.js', '/nonograms/assets/1.3.0/puzzles.js', '/nonograms/assets/1.3.0/big.js', '/nonograms/assets/1.3.0/chapters.js', '/nonograms/assets/1.3.0/app.js',
+  '/nonograms/assets/1.4.0/style.css', '/nonograms/assets/1.4.0/nonogram.js', '/nonograms/assets/1.4.0/puzzles.js', '/nonograms/assets/1.4.0/big.js', '/nonograms/assets/1.4.0/chapters.js', '/nonograms/assets/1.4.0/app.js',
   '/minesweeper/assets/1.1.0/style.css', '/minesweeper/assets/1.1.0/mines.js', '/minesweeper/assets/1.1.0/app.js',
   '/solitaire/assets/1.2.0/style.css', '/solitaire/assets/1.2.0/cards.js', '/solitaire/assets/1.2.0/app.js',
   '/mahjong/assets/1.1.0/style.css', '/mahjong/assets/1.1.0/tiles.js', '/mahjong/assets/1.1.0/layouts.js', '/mahjong/assets/1.1.0/mahjong.js',

@@ -20,6 +20,42 @@
 
   var progress = read(PROGRESS, {}), solvedTimes = read(SOLVED, {}), daily = read(DAILY, {}), prefs = read(PREFS, {});
 
+  // Settings live in nonograms:prefs next to zoom, tool and the random seeds.
+  // Unset keys use these defaults; the old "show mistakes" box (assist) maps
+  // onto the Mistakes setting.
+  var DEFAULTS = {
+    mistakes: prefs.assist ? 'show' : 'off', autoX: true, greyParts: true, highlight: true, lockLine: true,
+    timer: true, fill: 'ink', lefty: false, sound: false, haptics: true,
+  };
+  var LIVES = 3;
+  // The tutorial always flags mistakes and leaves crossing to the player.
+  var TUT_OPTS = { mistakes: 'show', autoX: false, greyParts: true, highlight: true, lockLine: true };
+  function opt(k) {
+    if (cur && cur.pz.tutorial && k in TUT_OPTS) return TUT_OPTS[k];
+    return prefs[k] === undefined ? DEFAULTS[k] : prefs[k];
+  }
+  function setOpt(k, v) { prefs[k] = v; if (k === 'mistakes') delete prefs.assist; write(PREFS, prefs); }
+  function checking() { return opt('mistakes') !== 'off'; }
+  function overNow() { return !!cur && !cur.done && !cur.unlimited && opt('mistakes') === 'lives' && cur.mistakes >= LIVES; }
+  function buzz(p) { if (opt('haptics') && navigator.vibrate) try { navigator.vibrate(p); } catch (e) { /* not allowed */ } }
+
+  // Soft synth clicks, made on the fly (no sound files).
+  var audio = null;
+  function sfx(kind) {
+    if (!opt('sound')) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      var notes = { fill: [[660, 0]], cross: [[440, 0]], erase: [[330, 0]], bad: [[170, 0], [150, .06]], win: [[523, 0], [659, .09], [784, .18], [1047, .27]] }[kind] || [];
+      notes.forEach(function (n) {
+        var o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + n[1];
+        o.type = kind === 'bad' ? 'square' : 'triangle'; o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(kind === 'bad' ? 0.05 : 0.08, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + (kind === 'win' ? 0.3 : 0.07));
+        o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + 0.32);
+      });
+    } catch (e) { /* no audio */ }
+  }
+
   // Chapters: the first hand-drawn pack, the colour chapters from
   // chapters.js, then the big pictures from big.js. Every puzzle becomes
   // { id, name, rows ('#'/'.'), colors (a colour per cell, or one colour) }.
@@ -104,6 +140,29 @@
     return size >= 15 && list.length ? Math.floor(Math.random() * list.length) + 1 : Math.floor(Math.random() * 2147483647) + 1;
   }
 
+  // The tutorial: a 5×5 heart, solved in guided steps. Each step is done when
+  // its cells hold the right marks; the banner always shows the first step
+  // that isn't done yet.
+  var TUTORIAL = { id: 'tutorial', name: 'How to play', tutorial: true, colors: '#e04b3c', rows: ['.#.#.', '#####', '#####', '.###.', '..#..'] };
+  function cellsAre(g, list, v) { return list.every(function (i) { return g[i] === v; }); }
+  var TUT_STEPS = [
+    { text: 'Row 2 says 5, so all five of its cells are filled. Drag across row 2 to fill it.', ok: function (g) { return cellsAre(g, [5, 6, 7, 8, 9], 1); } },
+    { text: 'Row 3 is a 5 too. Fill it the same way.', ok: function (g) { return cellsAre(g, [10, 11, 12, 13, 14], 1); } },
+    { text: 'Column 1 says 2, and it has its two. The rest of it must be empty: switch to Cross (or right-click) and cross out its other three cells.', ok: function (g) { return cellsAre(g, [0, 15, 20], 2); } },
+    { text: 'Column 5 says 2 as well. Cross out its other three cells.', ok: function (g) { return cellsAre(g, [4, 19, 24], 2); } },
+    { text: 'Row 4 says 3, and both of its ends are crossed out. That leaves exactly three cells: fill them.', ok: function (g) { return cellsAre(g, [16, 17, 18], 1); } },
+    { text: 'Finish the picture. Columns 2 and 4 say 4, which tells you about rows 1 and 5. Numbers turn grey once they’re done.', ok: function () { return false; } },
+  ];
+  function tutUpdate() {
+    var el = $('#tut');
+    el.hidden = !cur.pz.tutorial || cur.done;
+    if (el.hidden) return;
+    var k = 0;
+    while (k < TUT_STEPS.length - 1 && TUT_STEPS[k].ok(cur.grid)) k++;
+    $('#tut-step').textContent = 'Step ' + (k + 1) + ' of ' + TUT_STEPS.length;
+    if ($('#tut-text').textContent !== TUT_STEPS[k].text) $('#tut-text').textContent = TUT_STEPS[k].text;
+  }
+
   /* ---------- State of the open puzzle ---------- */
 
   var cur = null; // { pz, w, h, sol, cl, grid, undo, redo, elapsed, startedAt, done, bad, mistakes, hints }
@@ -116,18 +175,20 @@
       pz: pz, w: p.w, h: p.h, sol: p.cells, cl: Nonogram.clues(p), grid: grid,
       undo: [], redo: [], elapsed: saved ? saved.t || 0 : 0, startedAt: 0,
       done: !!solvedTimes[pz.id] && grid.join('').replace(/2/g, '0') === p.cells.join(''),
-      bad: {}, mistakes: saved ? saved.m || 0 : 0, hints: saved ? saved.h || 0 : 0,
+      bad: {}, mistakes: saved ? saved.m || 0 : 0, hints: saved ? saved.h || 0 : 0, unlimited: !!(saved && saved.u),
     };
+    cur.over = overNow();
     if (saved && saved.b) saved.b.forEach(function (i) { cur.bad[i] = 1; });
     cursor = 0;
     var t = $('#toast'); if (t) t.classList.remove('show');
     listEl.hidden = true; chapterEl.hidden = true; playEl.hidden = false;
     var back = pz.chapter ? '#c/' + pz.chapter : '#';
+    if (pz.tutorial) tool = 1;
     $('#play-back').setAttribute('href', back); $('#solved-back').setAttribute('href', back);
     $('#play-back-label').textContent = pz.chapter ? chapterOf[pz.chapter].name : 'Puzzles';
     $('#solved-back').textContent = pz.chapter ? 'Back to ' + chapterOf[pz.chapter].name : 'All puzzles';
     build(); render();
-    if (!cur.done) startClock();
+    if (!cur.done && !cur.over) startClock();
     showSolved(cur.done);
     scrollTo(0, 0);
     boardEl.focus({ preventScroll: true });
@@ -173,6 +234,7 @@
       var entry = { g: g, t: cur.elapsed }, bad = Object.keys(cur.bad).map(Number);
       if (cur.mistakes) entry.m = cur.mistakes;
       if (cur.hints) entry.h = cur.hints;
+      if (cur.unlimited) entry.u = 1;
       if (bad.length) entry.b = bad;
       progress[cur.pz.id] = entry;
     }
@@ -185,7 +247,7 @@
   }
   function elapsed() { return cur.elapsed + (cur.startedAt ? Date.now() - cur.startedAt : 0); }
   function startClock() {
-    if (!cur || cur.startedAt || cur.done) return;
+    if (!cur || cur.startedAt || cur.done || cur.over) return;
     cur.startedAt = Date.now();
     clearInterval(tick);
     tick = setInterval(function () { timerEl.textContent = fmt(elapsed()); }, 500);
@@ -292,24 +354,26 @@
 
   function title() {
     var pz = cur.pz;
-    if (pz.daily) return pz.name;
+    if (pz.daily || pz.tutorial) return pz.name;
     if (pz.random) return pz.name;
     var ch = chapterOf[pz.chapter], n = ch.puzzles.indexOf(pz) + 1;
     return cur.done ? pz.name : ch.name + ' ' + n;
   }
 
   function render() {
-    var g = cur.grid, w = cur.w, h = cur.h, r, c;
+    var g = cur.grid, w = cur.w, h = cur.h, r, c, hl = opt('highlight'), hr = cursor / w | 0, hc = cursor % w;
     for (var i = 0; i < cells.length; i++) {
       var cls = 'cell' + (g[i] === 1 ? ' on' : g[i] === 2 ? ' x' : '') + (g[i] && cur.bad[i] ? ' bad' : '');
       if ((i % w) % 5 === 4 && i % w < w - 1) cls += ' vr';
       if (((i / w) | 0) % 5 === 4 && ((i / w) | 0) < h - 1) cls += ' hr';
       if (i === cursor && !cur.done) cls += ' cursor';
+      if (hl && !cur.done && i !== cursor && ((i / w | 0) === hr || i % w === hc)) cls += ' hl';
       if (cells[i].className !== cls && !cells[i].classList.contains('flash')) cells[i].className = cls;
       cells[i].setAttribute('aria-label', 'Row ' + ((i / w | 0) + 1) + ', column ' + (i % w + 1) + ': ' + (g[i] === 1 ? 'filled' : g[i] === 2 ? 'crossed' : 'empty'));
     }
-    for (r = 0; r < h; r++) rowClueEls[r].classList.toggle('done', Nonogram.lineDone(Nonogram.row(g, w, r), cur.cl.rows[r]));
-    for (c = 0; c < w; c++) colClueEls[c].classList.toggle('done', Nonogram.lineDone(Nonogram.col(g, w, h, c), cur.cl.cols[c]));
+    var parts = opt('greyParts') && !cur.done;
+    for (r = 0; r < h; r++) clueState(rowClueEls[r], Nonogram.row(g, w, r), cur.cl.rows[r], parts);
+    for (c = 0; c < w; c++) clueState(colClueEls[c], Nonogram.col(g, w, h, c), cur.cl.cols[c], parts);
     var cr = cursor / w | 0, cc = cursor % w;
     rowClueEls.forEach(function (el, k) { el.classList.toggle('hot', k === cr); });
     colClueEls.forEach(function (el, k) { el.classList.toggle('hot', k === cc); });
@@ -318,9 +382,30 @@
     paint();
     timerEl.textContent = fmt(elapsed());
     $('#play-sub').textContent = subline();
-    $('#undo').disabled = !cur.undo.length || cur.done;
-    $('#redo').disabled = !cur.redo.length || cur.done;
+    $('#undo').disabled = !cur.undo.length || cur.done || cur.over;
+    $('#redo').disabled = !cur.redo.length || cur.done || cur.over;
+    renderLives();
+    tutUpdate();
     document.querySelectorAll('[data-tool]').forEach(function (b) { b.setAttribute('aria-checked', String(+b.dataset.tool === tool)); });
+  }
+
+  // A clue goes grey when its line matches; with "grey finished numbers" on,
+  // each number greys as soon as its run is closed off from either end.
+  function clueState(el, line, clue, parts) {
+    var done = Nonogram.lineDone(line, clue);
+    el.classList.toggle('done', done);
+    if (!clue.length) return;
+    var p = parts && !done ? Nonogram.clueParts(line, clue) : null, spans = el.children;
+    for (var k = 0; k < spans.length; k++) spans[k].classList.toggle('ok', !!(p && p[k]));
+  }
+  function renderLives() {
+    var el = $('#lives'), on = opt('mistakes') === 'lives' && !cur.unlimited && !cur.done && !cur.pz.tutorial;
+    el.hidden = !on;
+    if (!on) return;
+    var left = Math.max(0, LIVES - cur.mistakes), html = '';
+    for (var k = 0; k < LIVES; k++) html += '<svg viewBox="0 0 24 24" class="' + (k < left ? 'full' : 'lost') + '" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
+    el.innerHTML = html;
+    el.setAttribute('aria-label', left + ' of ' + LIVES + ' lives left');
   }
 
   // A solved picture shows in its colours.
@@ -337,18 +422,39 @@
   // With "show mistakes straight away" on, a wrong fill becomes a red cross
   // (and a wrong cross a red fill), and the mistake is counted.
   function wrong(i, v) { return (v === 1 && !cur.sol[i]) || (v === 2 && cur.sol[i]); }
-  function apply(changes) {
-    if (!changes.length || cur.done) return;
-    if (prefs.assist) changes.forEach(function (ch) {
-      if (wrong(ch[0], ch[2])) { ch[2] = ch[2] === 1 ? 2 : 1; cur.bad[ch[0]] = 1; cur.mistakes++; }
+  // quiet: a hint or a restart, which never counts as a mistake.
+  function apply(changes, quiet) {
+    if (!changes.length || cur.done || cur.over) return;
+    var hit = false;
+    if (!quiet && checking()) changes.forEach(function (ch) {
+      if (wrong(ch[0], ch[2])) { ch[2] = ch[2] === 1 ? 2 : 1; cur.bad[ch[0]] = 1; cur.mistakes++; hit = true; }
     });
-    var hit = prefs.assist && changes.some(function (ch) { return cur.bad[ch[0]] && ch[1] === 0; });
     changes.forEach(function (ch) { cur.grid[ch[0]] = ch[2]; });
-    if (hit) { toast('Mistake'); if (navigator.vibrate) navigator.vibrate(40); }
+    if (opt('autoX')) autoCross(changes);
+    if (hit) { toast(cur.mistakes >= LIVES && opt('mistakes') === 'lives' && !cur.unlimited ? 'Out of lives' : 'Mistake'); buzz(40); sfx('bad'); }
+    else if (!quiet) sfx(changes[0][2] === 1 ? 'fill' : changes[0][2] === 2 ? 'cross' : 'erase');
     cur.undo.push(changes); cur.redo = [];
     if (cur.undo.length > 500) cur.undo.shift();
     startClock();
+    if (overNow()) { cur.over = true; stopClock(); }
     afterChange();
+    if (cur.over) showSolved(false);
+  }
+  // Auto-cross: once a line touched by a fill matches its numbers, its empty
+  // cells are crossed out, in the same undo step.
+  function autoCross(changes) {
+    var w = cur.w, h = cur.h, rows = {}, cols = {}, k, i;
+    changes.forEach(function (ch) { if (ch[2] === 1) { rows[ch[0] / w | 0] = 1; cols[ch[0] % w] = 1; } });
+    Object.keys(rows).forEach(function (r) {
+      r = +r;
+      if (!Nonogram.lineDone(Nonogram.row(cur.grid, w, r), cur.cl.rows[r])) return;
+      for (k = 0; k < w; k++) { i = r * w + k; if (cur.grid[i] === 0) { changes.push([i, 0, 2]); cur.grid[i] = 2; } }
+    });
+    Object.keys(cols).forEach(function (c) {
+      c = +c;
+      if (!Nonogram.lineDone(Nonogram.col(cur.grid, w, h, c), cur.cl.cols[c])) return;
+      for (k = 0; k < h; k++) { i = k * w + c; if (cur.grid[i] === 0) { changes.push([i, 0, 2]); cur.grid[i] = 2; } }
+    });
   }
   function afterChange() {
     var filled = cur.grid.map(function (v) { return v === 1 ? 1 : 0; }).join('');
@@ -356,12 +462,14 @@
     render(); saveProgress();
   }
   function undo() {
-    var ch = cur.undo.pop(); if (!ch || cur.done) return;
+    if (!cur || cur.done || cur.over) return;
+    var ch = cur.undo.pop(); if (!ch) return;
     for (var k = ch.length - 1; k >= 0; k--) cur.grid[ch[k][0]] = ch[k][1];
     cur.redo.push(ch); afterChange();
   }
   function redo() {
-    var ch = cur.redo.pop(); if (!ch || cur.done) return;
+    if (!cur || cur.done || cur.over) return;
+    var ch = cur.redo.pop(); if (!ch) return;
     ch.forEach(function (x) { cur.grid[x[0]] = x[2]; });
     cur.undo.push(ch); afterChange();
   }
@@ -372,8 +480,11 @@
     for (var i = 0; i < cur.grid.length; i++) if (cur.grid[i] === 2) cur.grid[i] = 0;
     cur.bad = {};
     var best = solvedTimes[cur.pz.id];
-    if (!best || cur.elapsed < best) solvedTimes[cur.pz.id] = cur.elapsed;
-    write(SOLVED, solvedTimes);
+    if (cur.pz.tutorial) { prefs.learned = 1; write(PREFS, prefs); delete progress.tutorial; write(PROGRESS, progress); }
+    else {
+      if (!best || cur.elapsed < best) solvedTimes[cur.pz.id] = cur.elapsed;
+      write(SOLVED, solvedTimes);
+    }
     if (cur.pz.daily) {
       var last = daily.last;
       if (last !== cur.pz.daily) {
@@ -387,7 +498,7 @@
         write(DAILY, daily);
       }
     }
-    if (navigator.vibrate) navigator.vibrate([15, 30, 15]);
+    buzz([15, 30, 15]); sfx('win');
     // Reveal: cells pop in a sweep from the top-left.
     boardEl.classList.add('reveal');
     cells.forEach(function (el, k) { el.style.setProperty('--d', ((k / cur.w | 0) + (k % cur.w)) * 18 + 'ms'); });
@@ -399,12 +510,14 @@
 
   function showSolved(on) {
     $('#solved').hidden = !on;
-    $('#tools').hidden = on;
-    $('#hint').hidden = on;
+    $('#over').hidden = on || !cur.over;
+    $('#tools').hidden = on || cur.over;
+    $('#hint').hidden = on || cur.over || !!cur.pz.tutorial;
     if (!on) return;
     var pz = cur.pz, t = solvedTimes[pz.id];
-    $('#solved-title').textContent = pz.daily ? 'Daily #' + pz.daily + ' solved' : pz.random ? 'Solved' : pz.name;
-    var sub = 'Time ' + fmt(cur.elapsed || t || 0);
+    $('#solved-title').textContent = pz.tutorial ? 'Nicely done' : pz.daily ? 'Daily #' + pz.daily + ' solved' : pz.random ? 'Solved' : pz.name;
+    var sub = pz.tutorial ? 'That’s all there is to it. Auto-cross (in Settings) crosses out finished lines for you.' : 'Time ' + fmt(cur.elapsed || t || 0);
+    if (pz.tutorial) { $('#solved-sub').textContent = sub; $('#next').textContent = 'Start the Warm-up'; return; }
     if (cur.mistakes) sub += ' · ' + cur.mistakes + ' mistake' + (cur.mistakes > 1 ? 's' : '');
     if (cur.hints) sub += ' · ' + cur.hints + ' hint' + (cur.hints > 1 ? 's' : '');
     if (t && cur.elapsed > t) sub += ' · best ' + fmt(t);
@@ -416,6 +529,7 @@
   // Next unsolved picture in the same chapter, then in the chapters after it.
   function nextPuzzle() {
     if (cur.pz.random || cur.pz.daily) return null;
+    if (cur.pz.tutorial) return PACK.filter(function (p) { return !solvedTimes[p.id]; })[0] || PACK[0];
     var list = chapterOf[cur.pz.chapter].puzzles, start = list.indexOf(cur.pz), k;
     for (k = start + 1; k < list.length; k++) if (!solvedTimes[list[k].id]) return list[k];
     for (k = 0; k < start; k++) if (!solvedTimes[list[k].id]) return list[k];
@@ -441,7 +555,7 @@
   // Hint: point out a wrong cell if there is one; otherwise find a cell that
   // one row or column settles from what's already marked, and mark it.
   function hint() {
-    if (!cur || cur.done) return;
+    if (!cur || cur.done || cur.over) return;
     var i, w = cur.w, h = cur.h;
     for (i = 0; i < cur.grid.length; i++) if (cur.grid[i] && wrong(i, cur.grid[i])) {
       cursor = i; render();
@@ -470,9 +584,7 @@
     }
     cur.hints++;
     cursor = found.i;
-    var was = prefs.assist; prefs.assist = false; // a hint is never a mistake
-    apply([[found.i, cur.grid[found.i], found.v ? 1 : 2]]);
-    prefs.assist = was;
+    apply([[found.i, cur.grid[found.i], found.v ? 1 : 2]], true); // a hint is never a mistake
     if (found.el) { found.el.classList.add('tip'); setTimeout(function () { found.el.classList.remove('tip'); }, 2200); }
     var msg = found.el ? found.what + ' settles this cell' : found.what;
     toast(msg); announce(msg + ': ' + (found.v ? 'filled' : 'empty'));
@@ -500,14 +612,16 @@
   function paintCell(i) {
     if (i < 0 || stroke.changes[i] || stroke.stopped) return;
     var v = cur.grid[i], next;
-    if (stroke.paint === 0) { if (v !== stroke.target) return; next = 0; }  // erasing only clears that kind
+    if (stroke.erase) { if (v === 0) return; next = 0; }                  // the eraser clears anything
+    else if (stroke.paint === 0) { if (v !== stroke.target) return; next = 0; }  // erasing only clears that kind
     else { if (v !== 0) return; next = stroke.paint; }                      // painting only fills empties
     stroke.changes[i] = [i, v, next];
     cur.grid[i] = next;
-    if (prefs.assist && next && wrong(i, next)) stroke.stopped = true; // stop at a mistake
+    if (checking() && next && wrong(i, next)) stroke.stopped = true; // stop at a mistake
   }
   function paintTo(i) {
     if (i < 0) return;
+    if (!opt('lockLine')) { paintCell(i); cursor = i; render(); return; }
     var w = cur.w, sr = stroke.start / w | 0, sc = stroke.start % w, r = i / w | 0, c = i % w;
     if (!stroke.axis && i !== stroke.start) stroke.axis = Math.abs(r - sr) > Math.abs(c - sc) ? 'v' : 'h';
     if (stroke.axis === 'h') r = sr; else if (stroke.axis === 'v') c = sc;
@@ -519,12 +633,12 @@
     render();
   }
   boardEl.addEventListener('pointerdown', function (e) {
-    if (!cur || cur.done) return;
+    if (!cur || cur.done || cur.over) return;
     var i = cellAt(e.clientX, e.clientY);
     if (i < 0 || (e.button !== 0 && e.button !== 2)) return;
     e.preventDefault();
     var target = e.button === 2 || e.ctrlKey ? 2 : tool;
-    stroke = { start: i, target: target, paint: cur.grid[i] === target ? 0 : target, axis: null, changes: {} };
+    stroke = { start: i, target: target, erase: target === 0, paint: cur.grid[i] === target ? 0 : target, axis: null, changes: {} };
     boardEl.setPointerCapture(e.pointerId);
     paintCell(i);
     cursor = i;
@@ -532,6 +646,10 @@
   });
   boardEl.addEventListener('pointermove', function (e) {
     if (stroke) paintTo(cellAt(e.clientX, e.clientY));
+    else if (cur && !cur.done && e.pointerType === 'mouse' && opt('highlight')) { // the highlight follows the mouse
+      var i = cellAt(e.clientX, e.clientY);
+      if (i >= 0 && i !== cursor) { cursor = i; render(); }
+    }
   });
   function endStroke() {
     if (!stroke) return;
@@ -550,7 +668,7 @@
   /* ---------- Keyboard ---------- */
 
   boardEl.addEventListener('keydown', function (e) {
-    if (!cur || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (!cur || cur.over || e.altKey || e.metaKey || e.ctrlKey) return;
     var w = cur.w, r = cursor / w | 0, c = cursor % w, k = e.key;
     var moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
     if (moves[k]) {
@@ -571,7 +689,7 @@
     var k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
     if (k === 'z' && !e.shiftKey) undo();
     else if (k === 'y' || (k === 'z' && e.shiftKey)) redo();
-    else if (!mod && k === 'c' && !cur.done) check();
+    else if (!mod && k === 'c' && !cur.done && !cur.over) check();
     else if (!mod && k === 'h' && !cur.done) hint();
     else if (!mod && (k === '+' || k === '=')) zoomBy(1.25);
     else if (!mod && (k === '-' || k === '_')) zoomBy(0.8);
@@ -591,22 +709,146 @@
   $('#hint-btn').addEventListener('click', hint);
   $('#zoom-in').addEventListener('click', function () { zoomBy(1.25); });
   $('#zoom-out').addEventListener('click', function () { zoomBy(0.8); });
-  $('#assist').checked = !!prefs.assist;
-  $('#assist').addEventListener('change', function () { prefs.assist = this.checked; write(PREFS, prefs); });
   $('#restart').addEventListener('click', function () {
     var ch = [];
     cur.grid.forEach(function (v, i) { if (v) ch.push([i, v, 0]); });
-    if (ch.length) { var was = prefs.assist; prefs.assist = false; apply(ch); prefs.assist = was; toast('Cleared. Undo brings it back.'); }
+    if (ch.length) { apply(ch, true); toast('Cleared. Undo brings it back.'); }
+  });
+  // Out of lives: start the picture again (time kept), or play on without lives.
+  $('#over-restart').addEventListener('click', function () {
+    cur.grid = cur.grid.map(function () { return 0; }); cur.bad = {}; cur.mistakes = 0; cur.undo = []; cur.redo = []; cur.over = false;
+    saveProgress(); startClock(); showSolved(false); render(); boardEl.focus({ preventScroll: true });
+  });
+  $('#over-continue').addEventListener('click', function () {
+    cur.unlimited = true; cur.over = false;
+    saveProgress(); startClock(); showSolved(false); render(); boardEl.focus({ preventScroll: true });
   });
   $('#next').addEventListener('click', function () {
     if (cur.pz.random) { location.hash = 'random/' + cur.pz.random; route(true); return; }
     var n = nextPuzzle();
     location.hash = n ? 'p/' + n.id : '';
   });
-  if (prefs.tool === 2) tool = 2;
+  if (prefs.tool === 2 || prefs.tool === 0) tool = prefs.tool;
   if (matchMedia('(pointer: coarse)').matches) {
     $('#hint').textContent = 'Drag to fill several cells at once. Switch to Cross to mark cells you know are empty. On a zoomed-in board, drag the numbers to scroll.';
   }
+
+  /* ---------- Dialogs: How to play, Progress, Settings ---------- */
+
+  function openDialog(name) {
+    var d = $('#dlg-' + name);
+    if (!d || d.open) return;
+    if (name === 'stats') { calMonth = null; renderStats(); }
+    if (name === 'settings') renderSettings();
+    if (cur) stopClock();
+    d.showModal();
+    d.focus();
+  }
+  document.querySelectorAll('[data-open]').forEach(function (b) {
+    b.addEventListener('click', function () { openDialog(b.dataset.open); });
+  });
+  document.querySelectorAll('dialog').forEach(function (d) {
+    d.addEventListener('click', function (e) {
+      if (e.target === d) d.close(); // a click on the backdrop
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      if (a) d.close();
+    });
+    d.addEventListener('close', function () {
+      if (cur && !document.hidden) { startClock(); boardEl.focus({ preventScroll: true }); }
+    });
+  });
+
+  // Settings
+  var MISTAKE_HELP = {
+    off: 'Check your work yourself with the Check button.',
+    show: 'Wrong moves are flipped, marked in red and counted.',
+    lives: 'Like Show, but the third mistake ends the try.',
+  };
+  function renderSettings() {
+    document.querySelectorAll('[data-pref]').forEach(function (el) { el.checked = !!opt(el.dataset.pref); });
+    var m = prefs.mistakes || DEFAULTS.mistakes, f = opt('fill');
+    document.querySelectorAll('#set-mistakes [data-value]').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.value === m)); });
+    document.querySelectorAll('#set-fill [data-value]').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.value === f)); });
+    $('#mistakes-help').textContent = MISTAKE_HELP[m];
+    $('#vibrate-row').hidden = !navigator.vibrate;
+    // Stand-alone links (common/kibble.*.js fills these too, where it can).
+    var solo = /[?&]solo\b/.test(location.search);
+    document.querySelectorAll('.kg-solo-row').forEach(function (r) { r.hidden = solo; });
+    document.querySelectorAll('.kg-full-row').forEach(function (r) { r.hidden = !solo; });
+    var soloLink = document.querySelector('[data-kg-solo-link]'), fullLink = document.querySelector('[data-kg-full-link]');
+    if (soloLink) soloLink.href = location.pathname + '?solo' + location.hash;
+    if (fullLink) fullLink.href = location.pathname + location.hash;
+  }
+  function settingsChanged() {
+    applyLook();
+    renderSettings();
+    if (!cur) return;
+    var was = cur.over;
+    cur.over = overNow() || (was && opt('mistakes') === 'lives' && !cur.unlimited && cur.mistakes >= LIVES);
+    showSolved(cur.done);
+    render();
+  }
+  document.querySelectorAll('[data-pref]').forEach(function (el) {
+    el.addEventListener('change', function () { setOpt(el.dataset.pref, el.checked); settingsChanged(); });
+  });
+  document.querySelectorAll('#set-mistakes [data-value], #set-fill [data-value]').forEach(function (b) {
+    b.addEventListener('click', function () { setOpt(b.parentNode.id === 'set-fill' ? 'fill' : 'mistakes', b.dataset.value); settingsChanged(); });
+  });
+  function applyLook() {
+    var f = opt('fill'), root = document.documentElement;
+    if (f && f !== 'ink') root.dataset.ngFill = f; else delete root.dataset.ngFill;
+    timerEl.hidden = !opt('timer');
+    $('#tools').classList.toggle('lefty', !!opt('lefty'));
+  }
+
+  // Progress: totals, a calendar of daily puzzles, and each chapter.
+  var calMonth = null, MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function renderStats() {
+    var today = new Date(), solvedPics = PACK.filter(function (p) { return solvedTimes[p.id]; }).length;
+    var dailyDone = Object.keys(solvedTimes).filter(function (k) { return /^d-/.test(k); });
+    var streak = daily.last >= dayNumber(today) - 1 ? daily.streak || 0 : 0;
+    var times = dailyDone.map(function (k) { return solvedTimes[k]; }).sort(function (a, b) { return a - b; });
+    var tiles = [
+      [solvedPics, 'of ' + PACK.length + ' pictures'],
+      [Math.max(daily.count || 0, dailyDone.length), 'dailies solved'],
+      [streak, 'day streak'],
+      [times.length ? fmt(times[0]) : '–', 'fastest daily'],
+    ];
+    $('#stat-row').innerHTML = tiles.map(function (t) { return '<div class="stat"><b>' + t[0] + '</b><span>' + t[1] + '</span></div>'; }).join('');
+    renderCalendar();
+    $('#ch-stats').innerHTML = CHAPTERS.map(function (ch) {
+      var done = ch.puzzles.filter(function (p) { return solvedTimes[p.id]; }), total = 0;
+      done.forEach(function (p) { total += solvedTimes[p.id]; });
+      return '<a class="ch-row' + (done.length === ch.puzzles.length ? ' is-done' : '') + '" href="#c/' + ch.id + '"><span class="ch-name">' + ch.name + '</span>' +
+        '<span class="progress"><span style="width:' + Math.round(done.length / ch.puzzles.length * 100) + '%"></span></span>' +
+        '<span class="ch-num">' + done.length + '/' + ch.puzzles.length + '</span>' +
+        '<span class="ch-time">' + (done.length ? fmt(total) : '') + '</span></a>';
+    }).join('');
+  }
+  function renderCalendar() {
+    var today = new Date();
+    if (!calMonth) calMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    var y = calMonth.getFullYear(), m = calMonth.getMonth(), first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate();
+    var lead = (first.getDay() + 6) % 7, html = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (d) { return '<span class="dow">' + d + '</span>'; }).join('');
+    for (var k = 0; k < lead; k++) html += '<span></span>';
+    var todayN = dayNumber(today);
+    for (var d = 1; d <= days; d++) {
+      var date = new Date(y, m, d), n = dayNumber(date), iso = isoDate(date), id = 'd-' + iso;
+      var cls = solvedTimes[id] ? 'solved' : progress[id] ? 'started' : '';
+      if (n === todayN) cls += ' today';
+      var big = date.getDay() === 0 || date.getDay() === 6 ? '20×20' : '15×15';
+      if (n < 1 || n > todayN) html += '<span class="day off">' + d + '</span>';
+      else html += '<a class="day ' + cls + '" href="#daily/' + iso + '" aria-label="Daily #' + n + ', ' + d + ' ' + MONTHS[m] + ', ' + big +
+        (solvedTimes[id] ? ', solved in ' + fmt(solvedTimes[id]) : progress[id] ? ', started' : '') + '">' + d + '</a>';
+    }
+    $('#cal-grid').innerHTML = html;
+    $('#cal-month').textContent = MONTHS[m] + ' ' + y;
+    $('#cal-prev').disabled = y === EPOCH.getFullYear() && m <= EPOCH.getMonth();
+    $('#cal-next').disabled = y === today.getFullYear() && m >= today.getMonth();
+  }
+  $('#cal-prev').addEventListener('click', function () { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); renderCalendar(); });
+  $('#cal-next').addEventListener('click', function () { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); renderCalendar(); });
+  applyLook();
 
   /* ---------- Puzzle list ---------- */
 
@@ -644,6 +886,7 @@
         '<span class="progress"><span style="width:' + Math.round(done / ch.puzzles.length * 100) + '%"></span></span></a>';
     });
     $('#chapters').innerHTML = html;
+    $('#learn-link').hidden = solvedCount > 0 || !!prefs.learned;
     $('#list-stats').textContent = solvedCount + ' of ' + PACK.length + ' pictures solved' + (daily.count ? ' · ' + daily.count + ' daily puzzle' + (daily.count > 1 ? 's' : '') : '') + (daily.best > 1 ? ' · best streak ' + daily.best + ' days' : '');
   }
 
@@ -655,6 +898,7 @@
     if ((m = /^p\/(.+)$/.exec(h)) && byId[m[1]]) return open(byId[m[1]]);
     if ((m = /^c\/(.+)$/.exec(h)) && chapterOf[m[1]]) return openChapter(chapterOf[m[1]]);
     if (h === 'daily') return open(dailyPuzzle(new Date()));
+    if (h === 'learn') { delete progress.tutorial; return open(TUTORIAL); }
     if ((m = /^daily\/(\d{4})-(\d{2})-(\d{2})$/.exec(h))) {
       var d = new Date(+m[1], +m[2] - 1, +m[3]);
       if (d <= new Date() && dayNumber(d) >= 1) return open(dailyPuzzle(d));
@@ -700,5 +944,7 @@
     randomPuzzle: randomPuzzle,
     hint: hint,
     zoomBy: zoomBy,
+    opt: opt,
+    openDialog: openDialog,
   };
 })();
