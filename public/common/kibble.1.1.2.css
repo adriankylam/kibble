@@ -1,4 +1,4 @@
-/* Kibble 1.1.1: the header every game shares (brand and the game switch), so
+/* Kibble 1.1.2: the header every game shares (brand and the game switch), so
    moving between games doesn't shift anything. Loaded after each game's own
    stylesheet. Colours come from the shared stylesheet (adrianlam.com/shared/1/mini.css). Selectors are prefixed with
    .kb- so the games' own rules (button, h1, header) don't reach in.
@@ -30,6 +30,12 @@
 .kb-switch a:hover { color: var(--mini-text); background: var(--mini-bg); }
 .kb-switch a[aria-current="page"] { color: var(--mini-text); background: var(--mini-bg); box-shadow: inset 0 0 0 1px var(--mini-line); }
 .kb-switch a:focus-visible, .kb-head .kb-brand:focus-visible { outline: 2px solid var(--mini-accent); outline-offset: -2px; }
+
+/* No site bar: the app switcher sits over the top-right corner, so keep the
+   header clear of it once the screen is too narrow for it to fit beside. */
+@media (max-width: 830px) {
+  .kb-head { padding-right: calc(52px + env(safe-area-inset-right)); }
+}
 
 /* Phones: the game switch takes the row, leaving room on the right for the
    app switcher in the corner, and scrolls sideways (kibble.*.js scrolls the
