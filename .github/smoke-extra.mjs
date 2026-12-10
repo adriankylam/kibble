@@ -4,9 +4,10 @@
 //     them;
 //   - the switch links go to the other games;
 //   - each new game can be played: Mines opens an area, a Nonogram can be
-//     solved, Letters takes a word, Solitaire deals and moves.
+//     solved, Letters takes a word, Solitaire deals and moves, Mahjong takes
+//     a pair.
 
-const GAMES = [['', 'Fetch'], ['letters/', 'Letters'], ['sudoku/', 'Sudoku'], ['nonograms/', 'Nonograms'], ['minesweeper/', 'Mines'], ['solitaire/', 'Solitaire'], ['2048/', '2048']];
+const GAMES = [['', 'Fetch'], ['letters/', 'Letters'], ['sudoku/', 'Sudoku'], ['nonograms/', 'Nonograms'], ['minesweeper/', 'Mines'], ['solitaire/', 'Solitaire'], ['mahjong/', 'Mahjong'], ['2048/', '2048']];
 const NAMES = Object.fromEntries(GAMES);
 const SWITCH = GAMES.map(([path, label]) => `/${path} ${label}`).join(' | ');
 export default async function (page, { name, colorScheme, pagePath, fail }) {
@@ -83,6 +84,17 @@ async function playGame(page, pagePath, fail) {
       await page.waitForFunction((g) => window.__solitaire.state.game === g, g);
       if ((await page.locator('.card').count()) !== (g === 'spider' ? 104 : 52)) fail(`${g} should show every card`);
     }
+  }
+  if (pagePath === 'mahjong/') {
+    // Deal a known board, tap a free matching pair, then undo it.
+    await page.evaluate(() => window.__mahjong.deal('turtle', 2024));
+    if ((await page.locator('.tile').count()) !== 144) fail('the Turtle should show 144 tiles');
+    const m = await page.evaluate(() => { const s = window.__mahjong; return s.M.pairs(s.state)[0]; });
+    await page.locator(`.tile[data-i="${m.a}"]`).tap();
+    await page.locator(`.tile[data-i="${m.b}"]`).tap();
+    if ((await page.evaluate(() => window.__mahjong.M.left(window.__mahjong.state))) !== 142) fail('tapping a free pair should take it off');
+    await page.locator('#undo').tap();
+    if ((await page.evaluate(() => window.__mahjong.M.left(window.__mahjong.state))) !== 144) fail('undo should put the pair back');
   }
   if (pagePath === 'letters/') {
     await page.keyboard.press('Escape'); // first-visit help
