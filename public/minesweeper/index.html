@@ -12,10 +12,10 @@
   <link rel="icon" href="../icons/icon.v3.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../icons/apple-touch-icon.v3.png">
   <script src="../common/kibble.1.2.0.js"></script>
-  <link rel="stylesheet" href="../shared/mini.1.1.0.css">
-  <script src="../shared/mini.1.1.0.js"></script>
+  <link rel="stylesheet" href="https://adrianlam.com/shared/1/mini.css">
+  <script src="../shared/mini.1.2.0.js"></script>
   <link rel="stylesheet" href="assets/1.0.0/style.css">
-  <link rel="stylesheet" href="../common/kibble.1.1.0.css">
+  <link rel="stylesheet" href="../common/kibble.1.1.1.css">
 </head>
 <body>
   <div class="mini-bar">
@@ -34,9 +34,16 @@
       </button>
     </div>
   </div>
+  <details class="mini-apps mini-apps--corner">
+    <summary aria-label="Apps" title="Apps"><svg viewBox="0 0 18 18" aria-hidden="true" focusable="false"><circle cx="3" cy="3" r="1.8"/><circle cx="9" cy="3" r="1.8"/><circle cx="15" cy="3" r="1.8"/><circle cx="3" cy="9" r="1.8"/><circle cx="9" cy="9" r="1.8"/><circle cx="15" cy="9" r="1.8"/><circle cx="3" cy="15" r="1.8"/><circle cx="9" cy="15" r="1.8"/><circle cx="15" cy="15" r="1.8"/></svg></summary>
+    <div class="mini-apps-menu">
+      <iframe src="https://adrianlam.com/apps/" title="Apps" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-top-navigation-by-user-activation allow-popups allow-popups-to-escape-sandbox"></iframe>
+      <p class="mini-apps-offline">You're offline. The app list needs a connection.</p>
+    </div>
+  </details>
 
   <header class="kb-head">
-    <a class="kb-brand" href="/"><img src="/icons/icon.v3.svg" alt="" width="28" height="28"><span>Kibble</span></a>
+    <a class="kb-brand" href="/"><span>Kibble</span></a>
     <nav class="kb-switch" aria-label="Games"><a href="/">Fetch</a><a href="/letters/">Letters</a><a href="/sudoku/">Sudoku</a><a href="/nonograms/">Nonograms</a><a href="/minesweeper/" aria-current="page">Mines</a><a href="/solitaire/">Solitaire</a><a href="/2048/">2048</a></nav>
   </header>
 
@@ -108,8 +115,7 @@
         ["Right-click", "Flag"],
         ["Long-press", "Flag (touch)"]
       ]]
-    ],
-    "source": "https://github.com/adriankylam/kibble"
+    ]
   }</script>
 </body>
 </html>

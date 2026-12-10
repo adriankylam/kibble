@@ -6,7 +6,11 @@
 // go to the network first and fall back to the cache offline, so an update is
 // never hidden behind a stale copy. Bump VERSION whenever a file below changes.
 // Activating deletes every other cache on this origin.
-const VERSION = 'kibble-1.5.0'
+//
+// The shared stylesheet is live on adrianlam.com, so it goes to the network
+// first and falls back to the copy cached on the last visit. The app switcher's
+// list (adrianlam.com/apps/) is a frame and is never cached here.
+const VERSION = 'kibble-1.6.0'
 const FILES = [
   '/', '/2048/', '/sudoku/', '/manifest.v5.webmanifest', '/favicon.ico',
   '/css/style.v4.css', '/js/app.v3.js', '/js/words.v1.js',
@@ -16,11 +20,12 @@ const FILES = [
   '/nonograms/assets/1.2.0/style.css', '/nonograms/assets/1.2.0/nonogram.js', '/nonograms/assets/1.2.0/puzzles.js', '/nonograms/assets/1.2.0/big.js', '/nonograms/assets/1.2.0/chapters.js', '/nonograms/assets/1.2.0/app.js',
   '/minesweeper/assets/1.0.0/style.css', '/minesweeper/assets/1.0.0/mines.js', '/minesweeper/assets/1.0.0/app.js',
   '/solitaire/assets/1.0.0/style.css', '/solitaire/assets/1.0.0/cards.js', '/solitaire/assets/1.0.0/app.js',
-  '/shared/mini.1.1.0.css', '/shared/mini.1.1.0.js', '/shared/mini-dog.1.1.0.webp',
-  '/common/kibble.1.1.0.css', '/common/kibble.1.2.0.js',
+  '/shared/mini.1.2.0.js',
+  '/common/kibble.1.1.1.css', '/common/kibble.1.2.0.js',
   '/icons/icon.v3.svg', '/icons/favicon.v3.ico', '/icons/apple-touch-icon.v3.png',
   '/icons/icon-192.v3.png', '/icons/icon-512.v3.png', '/icons/maskable-512.v3.png',
 ]
+const SHARED_CSS = 'https://adrianlam.com/shared/1/mini.css'
 const VERSIONED = /^\/((css|js|shared|common|icons)\/|(2048|sudoku|letters|nonograms|minesweeper|solitaire)\/assets\/)/
 const PAGES = ['/letters/', '/sudoku/', '/nonograms/', '/minesweeper/', '/solitaire/', '/2048/']
 
@@ -39,6 +44,12 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request
   const url = new URL(req.url)
+  if (req.method === 'GET' && url.href === SHARED_CSS) {
+    e.respondWith(caches.open(VERSION).then((cache) =>
+      fetch(req).then((res) => { if (res.ok || res.type === 'opaque') cache.put(SHARED_CSS, res.clone()); return res })
+        .catch(async () => (await cache.match(SHARED_CSS)) ?? Response.error())))
+    return
+  }
   if (req.method !== 'GET' || url.origin !== location.origin) return
 
   if (VERSIONED.test(url.pathname)) {
