@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="https://adrianlam.com/shared/1/mini.css">
   <script src="../shared/mini.1.2.0.js"></script>
   <script src="../shared/mini-stats.1.0.0.js" defer></script>
-  <link rel="stylesheet" href="assets/1.4.0/style.css">
+  <link rel="stylesheet" href="assets/1.5.0/style.css">
   <link rel="stylesheet" href="../common/kibble.1.1.3.css">
   <link rel="stylesheet" href="../common/game-head.1.1.0.css">
 </head>
@@ -71,7 +71,7 @@
           </span>
         </div>
       </div>
-      <h2 class="ng-h2">Chapters</h2>
+      <div class="ng-h2row"><h2 class="ng-h2">Chapters</h2><a class="ng-link" href="#gallery" id="gallery-link"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8.5 8.5"/></svg>Gallery</a></div>
       <div id="chapters" class="chapters"></div>
       <p class="ng-foot" id="list-stats"></p>
       <p class="ng-foot" id="learn-link" hidden>New to nonograms? <a href="#learn">Learn in a minute</a></p>
@@ -101,6 +101,25 @@
       <div id="chapter-tiles" class="tiles big"></div>
     </section>
 
+    <!-- Gallery of solved pictures -->
+    <section id="gallery" class="ng-gallery" hidden aria-labelledby="gallery-title">
+      <div class="kg-head">
+        <div class="kg-top">
+          <div class="kg-title">
+            <h1 id="gallery-title">Gallery</h1>
+            <p class="kg-sub" id="gallery-sub"></p>
+          </div>
+          <div class="kg-icons">
+        <button class="kg-icon" type="button" data-open="help" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.9"/><circle cx="12" cy="17.2" r=".6" class="fill"/></svg></button>
+        <button class="kg-icon" type="button" data-open="stats" aria-label="Progress" title="Progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-9"/></svg></button>
+        <button class="kg-icon" type="button" data-open="settings" data-kg-options="own" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+          </div>
+        </div>
+        <div class="kg-bar"><a class="kg-back" href="#" aria-label="All chapters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Chapters</span></a></div>
+      </div>
+      <div id="gallery-body"></div>
+    </section>
+
     <!-- Playing -->
     <section id="play" class="ng-play" hidden aria-labelledby="play-title">
       <div class="kg-head">
@@ -125,6 +144,7 @@
       </div>
 
       <div class="solved-card" id="solved" hidden>
+        <div class="stars" id="solved-stars"></div>
         <p class="solved-title" id="solved-title"></p>
         <p class="solved-sub" id="solved-sub"></p>
         <div class="solved-actions">
@@ -192,6 +212,8 @@
     <form method="dialog" class="dlg">
       <div class="dlg-head"><h2 id="stats-title">Progress</h2><button class="icon-btn" value="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div class="stat-row" id="stat-row"></div>
+      <h3>Achievements <small id="awards-count"></small></h3>
+      <div class="awards" id="awards"></div>
       <h3>Daily puzzles</h3>
       <div class="cal">
         <div class="cal-head">
@@ -204,6 +226,18 @@
       </div>
       <h3>Chapters</h3>
       <div class="ch-stats" id="ch-stats"></div>
+    </form>
+  </dialog>
+
+  <dialog tabindex="-1" id="dlg-picture" class="dlg-picture" aria-labelledby="picture-title">
+    <form method="dialog" class="dlg">
+      <div class="dlg-head"><h2 id="picture-title">Picture</h2><button class="icon-btn" value="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="pic-frame"><div class="pic" id="picture" aria-hidden="true"></div></div>
+      <p class="pic-meta"><span class="stars small" id="picture-stars"></span><span id="picture-meta"></span></p>
+      <div class="dlg-actions">
+        <button type="button" class="btn" id="picture-replay">Replay</button>
+        <a class="btn primary" id="picture-play" href="#">Play again</a>
+      </div>
     </form>
   </dialog>
 
@@ -279,11 +313,11 @@
   </dialog>
 
 
-  <script src="assets/1.4.0/nonogram.js"></script>
-  <script src="assets/1.4.0/puzzles.js"></script>
-  <script src="assets/1.4.0/big.js"></script>
-  <script src="assets/1.4.0/chapters.js"></script>
-  <script src="assets/1.4.0/app.js"></script>
+  <script src="assets/1.5.0/nonogram.js"></script>
+  <script src="assets/1.5.0/puzzles.js"></script>
+  <script src="assets/1.5.0/big.js"></script>
+  <script src="assets/1.5.0/chapters.js"></script>
+  <script src="assets/1.5.0/app.js"></script>
   <script type="application/json" id="mini-help">{
     "groups": [
       ["Board", [

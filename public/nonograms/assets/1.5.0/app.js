@@ -4,9 +4,10 @@
   'use strict';
 
   var PROGRESS = 'nonograms:progress', SOLVED = 'nonograms:solved', DAILY = 'nonograms:daily', PREFS = 'nonograms:prefs';
+  var STARS = 'nonograms:stars', AWARDS = 'nonograms:awards';
   var EPOCH = new Date(2026, 0, 1); // Daily #1, same start as Fetch
   var $ = function (s) { return document.querySelector(s); };
-  var listEl = $('#list'), playEl = $('#play'), chapterEl = $('#chapter'), boardEl = $('#board'), timerEl = $('#timer');
+  var listEl = $('#list'), playEl = $('#play'), chapterEl = $('#chapter'), galleryEl = $('#gallery'), boardEl = $('#board'), timerEl = $('#timer');
 
   var store = (function () {
     try { localStorage.setItem('nonograms:test', '1'); localStorage.removeItem('nonograms:test'); return localStorage; }
@@ -19,6 +20,7 @@
   function write(key, value) { if (store) try { store.setItem(key, JSON.stringify(value)); } catch (e) { /* full */ } }
 
   var progress = read(PROGRESS, {}), solvedTimes = read(SOLVED, {}), daily = read(DAILY, {}), prefs = read(PREFS, {});
+  var stars = read(STARS, {}), awards = read(AWARDS, {});
 
   // Settings live in nonograms:prefs next to zoom, tool and the random seeds.
   // Unset keys use these defaults; the old "show mistakes" box (assist) maps
@@ -181,7 +183,7 @@
     if (saved && saved.b) saved.b.forEach(function (i) { cur.bad[i] = 1; });
     cursor = 0;
     var t = $('#toast'); if (t) t.classList.remove('show');
-    listEl.hidden = true; chapterEl.hidden = true; playEl.hidden = false;
+    listEl.hidden = true; chapterEl.hidden = true; galleryEl.hidden = true; playEl.hidden = false;
     var back = pz.chapter ? '#c/' + pz.chapter : '#';
     if (pz.tutorial) tool = 1;
     $('#play-back').setAttribute('href', back); $('#solved-back').setAttribute('href', back);
@@ -197,14 +199,14 @@
   function close() {
     if (cur) { stopClock(); saveProgress(); }
     cur = null;
-    playEl.hidden = true; chapterEl.hidden = true; listEl.hidden = false;
+    playEl.hidden = true; chapterEl.hidden = true; galleryEl.hidden = true; listEl.hidden = false;
     renderList();
   }
 
   function openChapter(ch) {
     if (cur) { stopClock(); saveProgress(); }
     cur = null;
-    playEl.hidden = true; listEl.hidden = true; chapterEl.hidden = false;
+    playEl.hidden = true; listEl.hidden = true; galleryEl.hidden = true; chapterEl.hidden = false;
     var done = 0, html = '';
     ch.puzzles.forEach(function (p, k) {
       var s = solvedTimes[p.id], pr = progress[p.id], w = p.rows[0].length, h = p.rows.length;
@@ -213,7 +215,7 @@
       var label = s ? p.name + ', solved in ' + fmt(s) : ch.name + ' ' + (k + 1) + ', ' + w + ' by ' + h + (pr ? ', in progress' : '');
       html += '<a class="tile' + (s ? ' is-done' : pr ? ' is-started' : '') + '" href="#p/' + p.id + '" aria-label="' + label + '">' +
         '<span class="thumb">' + inner + '</span><span class="name">' + (s ? p.name : w + '×' + h) + '</span>' +
-        (s ? '<span class="time">' + fmt(s) + '</span>' : '') + '</a>';
+        (s ? '<span class="tile-stars" aria-label="' + starsFor(p.id) + ' of 3 stars">' + starsHtml(starsFor(p.id), true) + '</span><span class="time">' + fmt(s) + '</span>' : '') + '</a>';
     });
     $('#chapter-title').textContent = ch.name;
     $('#chapter-blurb').textContent = ch.blurb;
@@ -244,6 +246,21 @@
   function fmt(ms) {
     var s = Math.floor(ms / 1000), m = Math.floor(s / 60), h = Math.floor(m / 60);
     return (h ? h + ':' + String(m % 60).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0');
+  }
+  // Stars: one for solving, one for no hints, one for no mistakes. Pictures
+  // solved before stars existed get theirs from the saved hint and mistake
+  // counts. The best result is kept.
+  function starsFor(id) {
+    if (!solvedTimes[id]) return 0;
+    if (stars[id]) return stars[id];
+    var p = progress[id];
+    return p ? 1 + (p.h ? 0 : 1) + (p.m ? 0 : 1) : 1;
+  }
+  var STAR = '<path d="M12 3.2l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.6l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>';
+  function starsHtml(n, labels) {
+    var out = '';
+    for (var k = 0; k < 3; k++) out += '<svg viewBox="0 0 24 24" class="' + (k < n ? 'on' : 'off') + '" style="--k:' + k + '"' + (labels ? ' aria-hidden="true"' : '') + '>' + STAR + '</svg>';
+    return out;
   }
   function elapsed() { return cur.elapsed + (cur.startedAt ? Date.now() - cur.startedAt : 0); }
   function startClock() {
@@ -482,8 +499,11 @@
     var best = solvedTimes[cur.pz.id];
     if (cur.pz.tutorial) { prefs.learned = 1; write(PREFS, prefs); delete progress.tutorial; write(PROGRESS, progress); }
     else {
+      var before = starsFor(cur.pz.id);
       if (!best || cur.elapsed < best) solvedTimes[cur.pz.id] = cur.elapsed;
       write(SOLVED, solvedTimes);
+      cur.stars = 1 + (cur.hints ? 0 : 1) + (cur.mistakes ? 0 : 1);
+      if (!cur.pz.random) { stars[cur.pz.id] = Math.max(before, cur.stars); write(STARS, stars); }
     }
     if (cur.pz.daily) {
       var last = daily.last;
@@ -504,11 +524,13 @@
     cells.forEach(function (el, k) { el.style.setProperty('--d', ((k / cur.w | 0) + (k % cur.w)) * 18 + 'ms'); });
     setTimeout(function () { boardEl.classList.remove('reveal'); }, 1400);
     $('#play-title').textContent = title();
-    showSolved(true);
+    showSolved(true, true);
+    var facts = { w: cur.w, h: cur.h, time: cur.elapsed, hints: cur.hints, mistakes: cur.mistakes };
+    setTimeout(function () { checkAwards(facts); }, 900);
     announce('Solved' + (cur.pz.daily || cur.pz.random ? '' : ': ' + cur.pz.name) + ', in ' + fmt(cur.elapsed));
   }
 
-  function showSolved(on) {
+  function showSolved(on, fresh) {
     $('#solved').hidden = !on;
     $('#over').hidden = on || !cur.over;
     $('#tools').hidden = on || cur.over;
@@ -517,6 +539,12 @@
     var pz = cur.pz, t = solvedTimes[pz.id];
     $('#solved-title').textContent = pz.tutorial ? 'Nicely done' : pz.daily ? 'Daily #' + pz.daily + ' solved' : pz.random ? 'Solved' : pz.name;
     var sub = pz.tutorial ? 'That’s all there is to it. Auto-cross (in Settings) crosses out finished lines for you.' : 'Time ' + fmt(cur.elapsed || t || 0);
+    var st = pz.tutorial ? 0 : pz.random ? cur.stars || 1 : fresh ? cur.stars : starsFor(pz.id);
+    $('#solved-stars').innerHTML = st ? starsHtml(st) : '';
+    $('#solved-stars').classList.toggle('pop', !!fresh);
+    $('#solved-stars').setAttribute('aria-label', st ? st + ' of 3 stars' + (st < 3 ? ': stars for no hints and no mistakes' : '') : '');
+    $('#solved-stars').setAttribute('role', 'img');
+    $('#solved-stars').hidden = !st;
     if (pz.tutorial) { $('#solved-sub').textContent = sub; $('#next').textContent = 'Start the Warm-up'; return; }
     if (cur.mistakes) sub += ' · ' + cur.mistakes + ' mistake' + (cur.mistakes > 1 ? 's' : '');
     if (cur.hints) sub += ' · ' + cur.hints + ' hint' + (cur.hints > 1 ? 's' : '');
@@ -547,6 +575,12 @@
       cells[i].classList.add('flash');
       setTimeout(function () { cells[i].classList.remove('flash'); render(); }, 1600);
     });
+    // With mistakes off, wrong cells that Check finds count as mistakes (once each).
+    if (!checking()) {
+      cur.checked = cur.checked || {};
+      wrong.forEach(function (i) { if (!cur.checked[i]) { cur.checked[i] = 1; cur.mistakes++; } });
+      if (wrong.length) { saveProgress(); $('#play-sub').textContent = subline(); }
+    }
     var msg = wrong.length ? wrong.length + ' mistake' + (wrong.length > 1 ? 's' : '') + ' (marked in red)' : 'No mistakes so far';
     toast(msg);
     announce(msg);
@@ -592,12 +626,12 @@
   }
 
   var toastTimer = 0;
-  function toast(text) {
+  function toast(text, long) {
     var el = $('#toast');
     if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; document.body.appendChild(el); }
     el.textContent = text; el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 1800);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, long ? 2000 : 1800);
   }
   function announce(t) { $('#announce').textContent = t; }
 
@@ -808,14 +842,16 @@
     var dailyDone = Object.keys(solvedTimes).filter(function (k) { return /^d-/.test(k); });
     var streak = daily.last >= dayNumber(today) - 1 ? daily.streak || 0 : 0;
     var times = dailyDone.map(function (k) { return solvedTimes[k]; }).sort(function (a, b) { return a - b; });
+    var allStars = 0; PACK.forEach(function (p) { allStars += starsFor(p.id); });
     var tiles = [
       [solvedPics, 'of ' + PACK.length + ' pictures'],
-      [Math.max(daily.count || 0, dailyDone.length), 'dailies solved'],
+      [allStars, 'of ' + PACK.length * 3 + ' stars'],
+      [Math.max(daily.count || 0, dailyDone.length), 'dailies' + (times.length ? ', best ' + fmt(times[0]) : '')],
       [streak, 'day streak'],
-      [times.length ? fmt(times[0]) : '–', 'fastest daily'],
     ];
     $('#stat-row').innerHTML = tiles.map(function (t) { return '<div class="stat"><b>' + t[0] + '</b><span>' + t[1] + '</span></div>'; }).join('');
     renderCalendar();
+    renderAwards();
     $('#ch-stats').innerHTML = CHAPTERS.map(function (ch) {
       var done = ch.puzzles.filter(function (p) { return solvedTimes[p.id]; }), total = 0;
       done.forEach(function (p) { total += solvedTimes[p.id]; });
@@ -850,6 +886,130 @@
   $('#cal-next').addEventListener('click', function () { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); renderCalendar(); });
   applyLook();
 
+  /* ---------- Gallery, achievements ---------- */
+
+  function chapterStars(ch) { var n = 0; ch.puzzles.forEach(function (p) { n += starsFor(p.id); }); return n; }
+
+  function openGallery() {
+    if (cur) { stopClock(); saveProgress(); }
+    cur = null;
+    playEl.hidden = true; listEl.hidden = true; chapterEl.hidden = true; galleryEl.hidden = false;
+    var html = '', count = 0;
+    CHAPTERS.forEach(function (ch) {
+      var done = ch.puzzles.filter(function (p) { return solvedTimes[p.id]; });
+      if (!done.length) return;
+      count += done.length;
+      html += '<h2 class="ng-h2">' + ch.name + ' <small>' + done.length + ' / ' + ch.puzzles.length + '</small></h2><div class="tiles big gallery-tiles">' +
+        done.map(function (p) {
+          return '<button type="button" class="tile is-done" data-pic="' + p.id + '" aria-label="' + p.name + '"><span class="thumb">' + thumb(p.rows, null, true, p) + '</span>' +
+            '<span class="name">' + p.name + '</span><span class="tile-stars">' + starsHtml(starsFor(p.id), true) + '</span></button>';
+        }).join('') + '</div>';
+    });
+    $('#gallery-sub').textContent = count ? count + ' of ' + PACK.length + ' pictures. Tap one to watch it again.' : 'Pictures you solve are hung here, in colour.';
+    $('#gallery-body').innerHTML = html || '<p class="empty">Nothing here yet. <a href="#p/' + PACK[0].id + '">Solve your first picture</a>.</p>';
+    scrollTo(0, 0);
+  }
+  $('#gallery-body').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pic]');
+    if (b) showPicture(byId[b.dataset.pic]);
+  });
+
+  // The picture viewer replays the reveal: cells pop in, in a sweep.
+  var picShown = null;
+  function showPicture(pz) {
+    picShown = pz;
+    var w = pz.rows[0].length, h = pz.rows.length, el = $('#picture'), html = '', step = Math.max(6, 400 / (w + h));
+    for (var r = 0; r < h; r++) for (var c = 0; c < w; c++) {
+      var on = pz.rows[r][c] === '#', col = on ? colorOf(pz, r * w + c) || 'var(--fill)' : '';
+      html += '<i' + (on ? ' class="on" style="--c:' + col + ';--d:' + Math.round((r + c) * step) + 'ms"' : '') + '></i>';
+    }
+    el.style.setProperty('--w', w); el.style.setProperty('--h', h);
+    el.innerHTML = html;
+    $('#picture-title').textContent = pz.name;
+    $('#picture-stars').innerHTML = starsHtml(starsFor(pz.id), true);
+    $('#picture-meta').textContent = chapterOf[pz.chapter].name + ' · ' + w + '×' + h + ' · best ' + fmt(solvedTimes[pz.id]);
+    $('#picture-play').setAttribute('href', '#again/' + pz.id);
+    var d = $('#dlg-picture');
+    if (!d.open) { d.showModal(); d.focus(); }
+    replayPicture();
+  }
+  function replayPicture() {
+    var el = $('#picture');
+    el.classList.remove('play'); void el.offsetWidth; el.classList.add('play');
+  }
+  $('#picture-replay').addEventListener('click', replayPicture);
+
+  // Achievements are worked out from what's saved; the date each one was
+  // first earned goes in nonograms:awards. A few depend on the solve that
+  // just happened (win), so those are only earned then.
+  var GAME_CHAPTERS = ['openttd', 'freeciv', 'freedoom', 'luanti', 'warzone', 'themepark'];
+  var AWARD_LIST = [
+    ['learn', 'Quick study', 'Finish the tutorial', function (x) { return [x.learned, 1]; }],
+    ['first', 'First picture', 'Solve a picture', function (x) { return [x.pics, 1]; }],
+    ['ten', 'Ten in the frame', 'Solve 10 pictures', function (x) { return [x.pics, 10]; }],
+    ['fifty', 'Gallery opening', 'Solve 50 pictures', function (x) { return [x.pics, 50]; }],
+    ['hundred', 'Century', 'Solve 100 pictures', function (x) { return [x.pics, 100]; }],
+    ['all', 'Every last pixel', 'Solve every picture', function (x) { return [x.pics, PACK.length]; }],
+    ['chapter', 'Chapter closed', 'Finish a chapter', function (x) { return [x.chapters, 1]; }],
+    ['games', 'Player two', 'Finish all six video game chapters', function (x) { return [x.games, GAME_CHAPTERS.length]; }],
+    ['spotless', 'Spotless', 'Get 3 stars on 25 pictures', function (x) { return [x.three, 25]; }],
+    ['gold', 'Gold leaf', 'Get 3 stars on every picture in a chapter', function (x) { return [x.goldCh, 1]; }],
+    ['daily', 'Daily habit', 'Solve a daily puzzle', function (x) { return [x.dailies, 1]; }],
+    ['regular', 'Regular', 'Solve 25 daily puzzles', function (x) { return [x.dailies, 25]; }],
+    ['week', 'Week of grids', 'Reach a 7-day daily streak', function (x) { return [x.streak, 7]; }],
+    ['month', 'Month of grids', 'Reach a 30-day daily streak', function (x) { return [x.streak, 30]; }],
+    ['quick', 'Quick draw', 'Solve a 10×10 in under a minute', function (x) { return [x.quick, 1]; }],
+    ['unaided', 'No help needed', 'Solve a 20×20 or bigger with no hints', function (x) { return [x.unaided, 1]; }],
+    ['big', 'Big picture', 'Solve a 25×25 or bigger', function (x) { return [x.big, 1]; }],
+  ];
+  function awardFacts(win) {
+    var x = { pics: 0, chapters: 0, games: 0, three: 0, goldCh: 0, learned: prefs.learned ? 1 : 0, quick: 0, unaided: 0, big: 0 };
+    PACK.forEach(function (p) {
+      if (!solvedTimes[p.id]) return;
+      x.pics++;
+      if (starsFor(p.id) === 3) x.three++;
+      var w = p.rows[0].length;
+      if (w === 10 && solvedTimes[p.id] < 60000) x.quick = 1;
+      if (w >= 25) x.big = 1;
+    });
+    CHAPTERS.forEach(function (ch) {
+      var all = ch.puzzles.every(function (p) { return solvedTimes[p.id]; });
+      if (all) { x.chapters++; if (GAME_CHAPTERS.indexOf(ch.id) >= 0) x.games++; }
+      if (all && ch.puzzles.every(function (p) { return starsFor(p.id) === 3; })) x.goldCh = 1;
+    });
+    x.dailies = Math.max(daily.count || 0, Object.keys(solvedTimes).filter(function (k) { return /^d-/.test(k); }).length);
+    x.streak = daily.best || daily.streak || 0;
+    if (win) {
+      if (win.w === 10 && win.time < 60000) x.quick = 1;
+      if (win.w >= 20 && !win.hints) x.unaided = 1;
+      if (win.w >= 25) x.big = 1;
+    }
+    return x;
+  }
+  function checkAwards(win, quiet) {
+    var x = awardFacts(win), fresh = [];
+    AWARD_LIST.forEach(function (a) {
+      var got = a[3](x);
+      if (!awards[a[0]] && got[0] >= got[1]) { awards[a[0]] = isoDate(new Date()); fresh.push(a[1]); }
+    });
+    if (!fresh.length) return;
+    write(AWARDS, awards);
+    if (quiet) return;
+    fresh.forEach(function (name, k) { setTimeout(function () { toast('Achievement: ' + name, true); }, k * 2200); });
+  }
+  var TROPHY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v3.5M8.5 20h7M10 16.5h4"/></svg>';
+  function renderAwards() {
+    var x = awardFacts(null), n = 0;
+    $('#awards').innerHTML = AWARD_LIST.map(function (a) {
+      var got = a[3](x), done = !!awards[a[0]];
+      if (done) n++;
+      var bar = !done && a[3](x)[1] > 1 ? '<span class="aw-prog">' + Math.min(got[0], got[1]) + ' / ' + got[1] + '</span>' : '';
+      return '<div class="award' + (done ? ' is-done' : '') + '" title="' + a[2] + (done ? ' (earned ' + awards[a[0]] + ')' : '') + '">' + TROPHY +
+        '<span><b>' + a[1] + '</b><small>' + a[2] + '</small></span>' + bar + '</div>';
+    }).join('');
+    $('#awards-count').textContent = n + ' / ' + AWARD_LIST.length;
+  }
+
   /* ---------- Puzzle list ---------- */
 
   function thumb(rows, grid, solved, pz) {
@@ -882,7 +1042,7 @@
       html += '<a class="chapter-card' + (done === ch.puzzles.length ? ' is-done' : '') + '" href="#c/' + ch.id + '">' +
         '<span class="mosaic">' + mosaic + '</span>' +
         '<span class="cc-text"><b>' + ch.name + '</b><small>' + ch.blurb + '</small></span>' +
-        '<span class="cc-count">' + done + ' / ' + ch.puzzles.length + '</span>' +
+        '<span class="cc-count">' + done + ' / ' + ch.puzzles.length + (done ? ' <span class="cc-stars" title="Stars">★ ' + chapterStars(ch) + '</span>' : '') + '</span>' +
         '<span class="progress"><span style="width:' + Math.round(done / ch.puzzles.length * 100) + '%"></span></span></a>';
     });
     $('#chapters').innerHTML = html;
@@ -899,6 +1059,12 @@
     if ((m = /^c\/(.+)$/.exec(h)) && chapterOf[m[1]]) return openChapter(chapterOf[m[1]]);
     if (h === 'daily') return open(dailyPuzzle(new Date()));
     if (h === 'learn') { delete progress.tutorial; return open(TUTORIAL); }
+    if (h === 'gallery') return openGallery();
+    if ((m = /^again\/(.+)$/.exec(h)) && byId[m[1]]) { // play a solved picture again (best time and stars stay)
+      delete progress[m[1]]; write(PROGRESS, progress);
+      history.replaceState(null, '', '#p/' + m[1]);
+      return open(byId[m[1]]);
+    }
     if ((m = /^daily\/(\d{4})-(\d{2})-(\d{2})$/.exec(h))) {
       var d = new Date(+m[1], +m[2] - 1, +m[3]);
       if (d <= new Date() && dayNumber(d) >= 1) return open(dailyPuzzle(d));
@@ -929,6 +1095,7 @@
   });
   addEventListener('pagehide', function () { if (cur) saveProgress(); });
 
+  checkAwards(null, true); // earn, quietly, what earlier play already deserves
   route(false);
 
   // For tests in the browser console.
@@ -945,6 +1112,8 @@
     hint: hint,
     zoomBy: zoomBy,
     opt: opt,
+    showPicture: function (id) { showPicture(byId[id]); },
+    awards: function () { return awards; },
     openDialog: openDialog,
   };
 })();

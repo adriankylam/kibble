@@ -57,6 +57,13 @@ async function playGame(page, pagePath, fail) {
     await page.locator('#g' + last).tap();
     if (await page.locator('#solved').isHidden()) fail('a solved nonogram did not show as solved');
     if (!(await page.locator('#solved-title').textContent()).toLowerCase().includes('heart')) fail('the first picture should be a heart');
+    if ((await page.locator('#solved-stars svg.on').count()) !== 3) fail('a clean solve should earn 3 stars');
+    await page.evaluate(() => { location.hash = 'gallery'; });
+    await page.waitForSelector('#gallery:not([hidden])');
+    await page.locator('#gallery-body [data-pic]').first().tap();
+    if (!(await page.locator('#dlg-picture').isVisible())) fail('a gallery picture should open the viewer');
+    await page.keyboard.press('Escape');
+    if (!(await page.waitForFunction(() => window.__nonograms.awards().first, null, { timeout: 3000 }).catch(() => null))) fail('solving a picture should earn First picture');
     // A zoomed-in 30×30 picture on a phone scrolls, with the column numbers pinned on top.
     await page.evaluate(() => { location.hash = 'p/x-bicycle'; });
     await page.waitForFunction(() => window.__nonograms.current && window.__nonograms.current.w === 30);
