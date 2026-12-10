@@ -3,8 +3,8 @@
 // unique, and it has exactly one solution that line logic alone reaches.
 //   node tools/check-nonograms.js          check, exit 1 on a problem
 //   node tools/check-nonograms.js --show   also print each picture
-const N = require('../public/nonograms/assets/1.1.0/nonogram.js');
-const pack = require('../public/nonograms/assets/1.1.0/puzzles.js');
+const N = require('../public/nonograms/assets/1.2.0/nonogram.js');
+const pack = require('../public/nonograms/assets/1.2.0/puzzles.js');
 const show = process.argv.includes('--show');
 let bad = 0;
 const ids = new Set();

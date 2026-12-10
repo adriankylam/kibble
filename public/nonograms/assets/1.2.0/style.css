@@ -248,3 +248,4 @@ a.feature:hover { border-color: var(--accent); }
   .tiles.big { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
   .tiles.big .thumb { width: 70px; height: 70px; }
 }
+.credit { font-size: 12px; color: var(--muted); margin: -8px 0 12px; text-align: center; }
