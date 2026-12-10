@@ -52,6 +52,10 @@
       "url": "/minesweeper/"
     },
     {
+      "name": "Solitaire",
+      "url": "/solitaire/"
+    },
+    {
       "name": "2048",
       "url": "/2048/"
     }
