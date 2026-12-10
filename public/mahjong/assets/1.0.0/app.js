@@ -89,7 +89,8 @@
     $('#stuck').hidden = !stuck;
     $('#shuffle').classList.toggle('nudge', stuck);
     var s = statFor(st.layout);
-    $('#record').textContent = s.played ? s.won + ' of ' + s.played + ' cleared' + (s.best ? ' · best ' + fmt(s.best) : '') : '';
+    $('#record').textContent = M.layout(st.layout).name.replace(/ \(.*\)$/, '') + ' · ' + pos.length + ' tiles' +
+      (s.played ? ' · ' + s.won + ' of ' + s.played + ' cleared' + (s.best ? ' · best ' + fmt(s.best) : '') : '');
     var pr = st.gone.map(function (g) { return !g; });
     for (var i = 0; i < els.length; i++) {
       els[i].classList.toggle('gone', st.gone[i]);

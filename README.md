@@ -17,6 +17,10 @@ Plain HTML, CSS and JavaScript. There's no build step and nothing to install.
 
 The whole app installs to the home screen as one app and works offline.
 
+## Game layout
+
+Every game starts with the same head (`common/game-head.*.css`, lined up with the Kibble header): the game's name with a one-line subtitle on the left, and icon buttons on the right in the order How to play, Statistics, Settings (only the ones a game has). Below that, the mode or difficulty switch sits on the left and **New game** on the right; a view inside a game (a Nonograms chapter or puzzle) puts its back link where the switch would go. Timers, counters, undo and hints stay with the board. New games should use the same markup; see the comment at the top of the CSS file.
+
 ## Run it locally
 
 ```bash
@@ -38,6 +42,7 @@ Then open http://localhost:8000. To run it the way Cloudflare does, use `npx wra
 | `public/mahjong/` | Mahjong (`mahjong.js` rules, layouts and the deal builder, `tiles.js` tile faces as SVG symbols, `app.js` page) |
 | `public/minesweeper/` | Mines (`mines.js` rules and no-guess solver, `app.js` page) |
 | `public/common/kibble.*` | The shared Kibble header (brand and game switch), `?solo` and service worker registration |
+| `public/common/game-head.*.css` | The title and options block every game uses, so they sit in the same place in each game (see below) |
 | `public/shared/` | Site bar (hidden on phones), `?` keyboard shortcuts dialog, theme toggle and colours shared by all of Adrian's mini-apps. Copied from [mini-apps-shared](https://github.com/adriankylam/mini-apps-shared); don't edit here |
 | `public/sw.js` | Offline cache for every game |
 | `public/_headers` | Cache rules: versioned files are kept for a year, pages and `sw.js` are always rechecked |

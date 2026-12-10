@@ -13,8 +13,9 @@
   <script src="../common/kibble.1.2.0.js"></script>
   <link rel="stylesheet" href="../shared/mini.1.1.0.css">
   <script src="../shared/mini.1.1.0.js"></script>
-  <link rel="stylesheet" href="assets/1.1.0/style.css">
+  <link rel="stylesheet" href="assets/1.2.0/style.css">
   <link rel="stylesheet" href="../common/kibble.1.1.0.css">
+  <link rel="stylesheet" href="../common/game-head.1.0.0.css">
 </head>
 <body>
   <div class="mini-bar">
@@ -39,22 +40,26 @@
     <nav class="kb-switch" aria-label="Games"><a href="/">Fetch</a><a href="/letters/">Letters</a><a href="/sudoku/" aria-current="page">Sudoku</a><a href="/nonograms/">Nonograms</a><a href="/minesweeper/">Mines</a><a href="/solitaire/">Solitaire</a><a href="/mahjong/">Mahjong</a><a href="/2048/">2048</a></nav>
   </header>
 
-  <main>
-    <section id="menu">
-      <h1>Sudoku</h1>
-      <p class="hint">Choose a difficulty</p>
-      <div class="buttons">
-        <button id="continue" class="primary" hidden>Continue game</button>
-        <button data-difficulty="easy">Easy</button>
-        <button data-difficulty="medium">Medium</button>
-        <button data-difficulty="hard">Hard</button>
+  <div class="kg-head">
+    <div class="kg-top">
+      <div class="kg-title">
+        <h1>Sudoku</h1>
+        <p class="kg-sub">Fill every row, column and box with 1 to 9.</p>
       </div>
-    </section>
+    </div>
+    <div class="kg-bar">
+      <div class="kg-seg" role="radiogroup" aria-label="Difficulty">
+        <button type="button" role="radio" data-difficulty="easy" aria-checked="true">Easy</button>
+        <button type="button" role="radio" data-difficulty="medium" aria-checked="false">Medium</button>
+        <button type="button" role="radio" data-difficulty="hard" aria-checked="false">Hard</button>
+      </div>
+      <button type="button" class="kg-new" id="new">New game</button>
+    </div>
+  </div>
 
-    <section id="game" hidden>
+  <main>
+    <section id="game">
       <header>
-        <button id="back" class="link">&larr; Menu</button>
-        <span id="level"></span>
         <span id="timer">00:00:00</span>
       </header>
       <div id="board" data-mini-keys="help"></div>
@@ -62,8 +67,8 @@
     </section>
   </main>
 
-  <script src="assets/1.1.0/boards.js"></script>
-  <script src="assets/1.1.0/app.js"></script>
+  <script src="assets/1.2.0/boards.js"></script>
+  <script src="assets/1.2.0/app.js"></script>
   <script type="application/json" id="mini-help">{
     "groups": [
       ["Board", [

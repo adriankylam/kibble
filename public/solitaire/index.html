@@ -14,8 +14,9 @@
   <script src="../common/kibble.1.2.0.js"></script>
   <link rel="stylesheet" href="../shared/mini.1.1.0.css">
   <script src="../shared/mini.1.1.0.js"></script>
-  <link rel="stylesheet" href="assets/1.0.0/style.css">
+  <link rel="stylesheet" href="assets/1.1.0/style.css">
   <link rel="stylesheet" href="../common/kibble.1.1.0.css">
+  <link rel="stylesheet" href="../common/game-head.1.0.0.css">
 </head>
 <body>
   <div class="mini-bar">
@@ -40,18 +41,25 @@
     <nav class="kb-switch" aria-label="Games"><a href="/">Fetch</a><a href="/letters/">Letters</a><a href="/sudoku/">Sudoku</a><a href="/nonograms/">Nonograms</a><a href="/minesweeper/">Mines</a><a href="/solitaire/" aria-current="page">Solitaire</a><a href="/mahjong/">Mahjong</a><a href="/2048/">2048</a></nav>
   </header>
 
-  <main class="sol">
-    <div class="sol-head">
-      <h1>Solitaire</h1>
-      <div class="seg" role="radiogroup" aria-label="Game">
+  <div class="kg-head">
+    <div class="kg-top">
+      <div class="kg-title">
+        <h1>Solitaire</h1>
+        <p class="kg-sub" id="record">Klondike, Spider and FreeCell</p>
+      </div>
+    </div>
+    <div class="kg-bar">
+      <div class="kg-seg" role="radiogroup" aria-label="Game">
         <button type="button" role="radio" data-game="klondike" aria-checked="true">Klondike</button>
         <button type="button" role="radio" data-game="spider" aria-checked="false">Spider</button>
         <button type="button" role="radio" data-game="freecell" aria-checked="false">FreeCell</button>
       </div>
+      <button type="button" class="kg-new" id="new" title="New game (N)">New game</button>
     </div>
+  </div>
 
+  <main class="sol">
     <div class="bar">
-      <button class="btn primary" type="button" id="new" title="New game (N)">New game</button>
       <button class="btn" type="button" id="undo" title="Undo (Z)" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Undo</span></button>
       <button class="btn" type="button" id="hint" title="Hint (H)" aria-label="Hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span>Hint</span></button>
       <button class="btn" type="button" id="finish" title="Play every card up (F)" hidden>Finish</button>
@@ -73,12 +81,12 @@
 
     <div class="foot">
       <label><input type="checkbox" id="auto"> Move safe cards up automatically</label>
-      <span><span id="record"></span> <button class="btn" type="button" id="restart" title="Replay this deal from the start">Restart deal</button></span>
+      <span><button class="btn" type="button" id="restart" title="Replay this deal from the start">Restart deal</button></span>
     </div>
   </main>
 
-  <script src="assets/1.0.0/cards.js"></script>
-  <script src="assets/1.0.0/app.js"></script>
+  <script src="assets/1.1.0/cards.js"></script>
+  <script src="assets/1.1.0/app.js"></script>
   <script type="application/json" id="mini-help">{
     "groups": [
       ["Play", [

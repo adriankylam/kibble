@@ -16,6 +16,7 @@
   <script src="../shared/mini.1.1.0.js"></script>
   <link rel="stylesheet" href="assets/1.0.0/style.css">
   <link rel="stylesheet" href="../common/kibble.1.1.0.css">
+  <link rel="stylesheet" href="../common/game-head.1.0.0.css">
 </head>
 <body>
   <div class="mini-bar">
@@ -40,14 +41,21 @@
     <nav class="kb-switch" aria-label="Games"><a href="/">Fetch</a><a href="/letters/">Letters</a><a href="/sudoku/">Sudoku</a><a href="/nonograms/">Nonograms</a><a href="/minesweeper/">Mines</a><a href="/solitaire/">Solitaire</a><a href="/mahjong/" aria-current="page">Mahjong</a><a href="/2048/">2048</a></nav>
   </header>
 
-  <main class="mj">
-    <div class="mj-head">
-      <h1>Mahjong</h1>
-      <select class="btn" id="layout" aria-label="Layout" title="Layout (L)"></select>
+  <div class="kg-head">
+    <div class="kg-top">
+      <div class="kg-title">
+        <h1>Mahjong</h1>
+        <p class="kg-sub" id="record">Match pairs of free tiles</p>
+      </div>
     </div>
+    <div class="kg-bar">
+      <select class="mj-layout" id="layout" aria-label="Layout" title="Layout (L)"></select>
+      <button type="button" class="kg-new" id="new" title="New game (N)">New game</button>
+    </div>
+  </div>
 
+  <main class="mj">
     <div class="bar">
-      <button class="btn primary" type="button" id="new" title="New game (N)">New game</button>
       <button class="btn" type="button" id="undo" title="Undo (Z)" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Undo</span></button>
       <button class="btn" type="button" id="hint" title="Hint (H)" aria-label="Hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span>Hint</span></button>
       <button class="btn" type="button" id="shuffle" title="Shuffle the tiles left (S)" aria-label="Shuffle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg><span>Shuffle</span></button>
@@ -75,7 +83,7 @@
 
     <div class="foot">
       <label><input type="checkbox" id="dim"> Shade tiles that can't move</label>
-      <span><span id="record"></span> <button class="btn" type="button" id="restart" title="Start this board again">Restart board</button></span>
+      <span><button class="btn" type="button" id="restart" title="Start this board again">Restart board</button></span>
     </div>
   </main>
 
