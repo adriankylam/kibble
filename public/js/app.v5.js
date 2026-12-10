@@ -740,3 +740,10 @@ if (isFirstVisit) {
 
 // For tests in the browser console.
 window.__game = { score, hardModeProblem, answerFor, puzzleNumber, get state() { return game } }
+
+// The shared Options panel: a popover on desktop, a bottom sheet on phones,
+// plus backup and reset rows (common/options.*.js).
+if (window.KibbleOptions) window.KibbleOptions.enhance($('#dlg-settings'), {
+  game: 'fetch', name: 'Fetch',
+  data: { prefixes: ['fiveletters'], stats: ['fiveletters:stats'], statsHint: 'Clear your wins, streaks and guess counts. Past games stay.' },
+})

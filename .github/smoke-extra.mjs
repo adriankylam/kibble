@@ -31,6 +31,7 @@ export default async function (page, { name, colorScheme, pagePath, fail }) {
     await page.goto(page.url().replace(/[?#].*$/, '') + '?solo', { waitUntil: 'networkidle' });
     if (await page.locator('.kb-head').isVisible() || await page.locator('.mini-bar').isVisible() || await page.locator('.mini-apps').isVisible()) fail('?solo still shows the header');
   }
+  if (colorScheme === 'light') await checkOptions(page, name, fail);
   if (name === 'phone' && colorScheme === 'light') await playGame(page, pagePath, fail);
 
   if (name !== 'desktop' || colorScheme !== 'light') return;
@@ -39,6 +40,28 @@ export default async function (page, { name, colorScheme, pagePath, fail }) {
   await page.waitForLoadState('networkidle');
   if ((await page.locator('.kb-switch a[aria-current="page"]').textContent()) !== next) fail(`switch link to ${next} did not open it`);
 
+}
+
+// The shared Options panel: under the gear on desktop, a bottom sheet on a
+// phone, with the This game section; Esc closes it and focus goes back.
+async function checkOptions(page, name, fail) {
+  await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
+  const gear = page.locator('.kg-head [data-kg-options]').locator('visible=true').first();
+  if (!(await gear.count())) { fail('no Options gear in the game head'); return; }
+  await gear.focus();
+  await page.keyboard.press('Enter');
+  const dlg = page.locator('dialog.kgo[open]');
+  if (!(await dlg.count())) { fail('the gear did not open the shared Options panel'); return; }
+  await dlg.evaluate((d) => Promise.all(d.getAnimations().map((a) => a.finished)));
+  const box = await dlg.boundingBox(), g = await gear.boundingBox(), vp = page.viewportSize();
+  if (name === 'desktop') {
+    if (box.width > 441 || box.y < g.y + g.height || Math.abs(box.x + box.width - (g.x + g.width)) > 16) fail(`Options panel is not a popover under the gear (${JSON.stringify(box)})`);
+  } else if (Math.round(box.y + box.height) !== vp.height || Math.round(box.width) !== vp.width) fail(`Options panel is not a bottom sheet on a phone (${JSON.stringify(box)})`);
+  if (box.y + box.height > vp.height + 1) fail('Options panel runs off the screen');
+  if (!(await dlg.locator('.kgo-game h3').count())) fail('Options panel has no This game section');
+  await page.keyboard.press('Escape');
+  if (await dlg.count()) fail('Esc did not close the Options panel');
+  else if (name === 'desktop' && !(await gear.evaluate((b) => b === document.activeElement))) fail('focus did not go back to the gear');
 }
 
 // A quick real game on each new page, with touch (phone size).

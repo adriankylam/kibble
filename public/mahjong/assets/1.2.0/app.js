@@ -903,7 +903,7 @@
   });
   // Dialogs: keep the game clock still while one is open.
   $$('dialog').forEach(function (d) {
-    d.addEventListener('close', function () { if (g && g.counted && !paused) startClock(); board.focus({ preventScroll: true }); });
+    d.addEventListener('close', function () { if (g && g.counted && !paused) startClock(); if (d.id !== 'dlg-settings') board.focus({ preventScroll: true }); });
   });
 
   document.addEventListener('keydown', function (e) {
@@ -971,3 +971,10 @@
     tap: tap, undo: undo, shuffle: shuffle, hint: hint, M: M, D: D,
   };
 })();
+
+// The shared Options panel: a popover on desktop, a bottom sheet on phones,
+// plus backup and reset rows (common/options.*.js).
+if (window.KibbleOptions) window.KibbleOptions.enhance(document.getElementById('dlg-settings'), {
+  game: 'mahjong', name: 'Mahjong',
+  data: { prefixes: ['mahjong'], stats: ['mahjong:stats'], statsHint: 'Clear your wins, best times and streaks.' }
+});

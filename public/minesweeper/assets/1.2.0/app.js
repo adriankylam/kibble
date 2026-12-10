@@ -285,3 +285,10 @@
   // For tests in the browser console.
   window.__mines = { get board() { return board; }, newGame: newGame, act: act };
 })();
+
+// The shared Options panel (common/options.*.js): a popover under the gear on
+// desktop, a bottom sheet on phones.
+if (window.KibbleOptions) window.KibbleOptions.create({
+  game: 'mines', name: 'Mines', prefsKey: 'mines:prefs', defaults: {}, sections: [],
+  data: { prefixes: ['mines'], stats: ['mines:stats'], statsHint: 'Clear your wins and best times.' }
+});

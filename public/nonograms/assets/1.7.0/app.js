@@ -1159,3 +1159,14 @@
     openDialog: openDialog,
   };
 })();
+
+// The shared Options panel: a popover on desktop, a bottom sheet on phones,
+// plus backup and reset rows (common/options.*.js).
+if (window.KibbleOptions) window.KibbleOptions.enhance(document.getElementById('dlg-settings'), {
+  game: 'nonograms', name: 'Nonograms',
+  data: {
+    prefixes: ['nonograms'], stats: ['nonograms:progress', 'nonograms:solved', 'nonograms:daily', 'nonograms:stars', 'nonograms:awards'],
+    statsLabel: 'Reset progress', statsHint: 'Clear solved pictures, stars, awards and daily streaks. Pictures you made stay.',
+    statsConfirm: 'Clear all your Nonograms progress?'
+  }
+});
