@@ -36,7 +36,7 @@ Then open http://localhost:8000.
 
 New games use the shared title row in `public/common/game-head.*.css`: title and icons (help, stats, settings) on the first row, mode and *New game* on the second.
 
-**Changing a file.** CSS, JS, icons and the manifest have a version in their name or path (`app.v3.js`, `assets/1.1.0/`). Give a changed file the next version, update its references in the pages, `sw.js` and `_headers`, and bump `VERSION` in `sw.js`.
+**Changing a file.** CSS, JS, icons and the manifest have a version in their name or path (`app.v4.js`, `assets/1.1.0/`). Give a changed file the next version, update its references in the pages, `sw.js` and `_headers`, and bump `VERSION` in `sw.js`.
 
 **Saved games** stay under the keys each game always used: `fiveletters:*` (Fetch), `2048:*`, `sudoku`, `letters:*`, `nonograms:*`, `mines:*`, `solitaire:*`, `mahjong:*`, and `mini:theme` for the theme.
 
