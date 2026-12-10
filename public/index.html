@@ -11,12 +11,12 @@
   <link rel="icon" href="icons/favicon.v4.ico" sizes="32x32">
   <link rel="icon" href="icons/icon.v4.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.v4.png">
-  <script src="common/kibble.1.2.0.js"></script>
+  <script src="common/kibble.1.3.0.js"></script>
   <link rel="stylesheet" href="https://adrianlam.com/shared/1/mini.css">
   <script src="shared/mini.1.2.0.js" data-legacy-key="fiveletters:settings"></script>
   <link rel="stylesheet" href="css/style.v5.css">
   <link rel="stylesheet" href="common/kibble.1.1.2.css">
-  <link rel="stylesheet" href="common/game-head.1.0.0.css">
+  <link rel="stylesheet" href="common/game-head.1.1.0.css">
   <script>
     // Apply high contrast before first paint so the page doesn't flash. The theme is applied by shared/mini.*.js.
     try {
@@ -57,7 +57,7 @@
       <div class="kg-icons">
         <button class="kg-icon" type="button" id="btn-help" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.9"/><circle cx="12" cy="17.2" r=".6" class="fill"/></svg></button>
         <button class="kg-icon" type="button" id="btn-stats" aria-label="Statistics" title="Statistics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-9"/></svg></button>
-        <button class="kg-icon" type="button" id="btn-settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+        <button class="kg-icon" type="button" id="btn-settings" data-kg-options="own" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       </div>
     </div>
     <div class="kg-bar">
@@ -129,6 +129,14 @@
         <span><b>High contrast</b><small>Orange and blue tiles, easier to tell apart.</small></span>
         <input type="checkbox" role="switch" id="set-contrast">
       </label>
+      <div class="setting kg-solo-row">
+        <span><b>Stand-alone game</b><small>Just Fetch, without the rest of Kibble.</small></span>
+        <a class="btn" data-kg-solo-link href="/?solo" target="_blank" rel="noopener">Open</a>
+      </div>
+      <div class="setting kg-full-row">
+        <span><b>Open in Kibble</b><small>With all the other games.</small></span>
+        <a class="btn" data-kg-full-link href="/">Open</a>
+      </div>
       <div class="setting" id="install-row" hidden>
         <span><b>Install</b><small>Add it to your home screen. Works offline.</small></span>
         <button type="button" class="btn" id="btn-install">Install</button>
