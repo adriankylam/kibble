@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Picture logic puzzles: fill the grid so each row and column matches its numbers. Daily puzzle, a hand-drawn pack and endless random grids.">
+  <meta name="description" content="Picture logic puzzles: fill the grid so each row and column matches its numbers. A hard daily puzzle, 44 pictures up to 30×30 and endless random grids.">
   <title>Kibble: Nonograms</title>
   <link rel="manifest" href="../manifest.v4.webmanifest">
   <link rel="icon" href="../icons/favicon.v3.ico" sizes="32x32">
@@ -54,9 +54,9 @@
           <span class="badge" id="daily-badge"></span>
         </a>
         <div class="feature random">
-          <span class="feature-text"><b>Random</b><small>Endless grids, all solvable without guessing</small></span>
+          <span class="feature-text"><b>Random</b><small>Endless grids with one answer. 15×15 and up are hard: you’ll need to think ahead.</small></span>
           <span class="sizes" role="group" aria-label="Random puzzle size">
-            <a href="#random/5">5×5</a><a href="#random/10">10×10</a><a href="#random/15">15×15</a>
+            <a href="#random/5">5</a><a href="#random/10">10</a><a href="#random/15">15</a><a href="#random/20">20</a><a href="#random/25">25</a>
           </span>
         </div>
       </div>
@@ -71,6 +71,7 @@
         <h1 id="play-title">Puzzle</h1>
         <span class="timer" id="timer" aria-label="Time">0:00</span>
       </div>
+      <p class="play-sub" id="play-sub"></p>
 
       <div class="board-wrap" id="board-wrap">
         <div id="board" class="board" role="grid" aria-labelledby="play-title" tabindex="0" data-mini-keys="help"></div>
@@ -96,16 +97,23 @@
         </div>
         <button type="button" class="tool" id="undo" title="Undo (Z)" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
         <button type="button" class="tool" id="redo" title="Redo (Y)" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+        <button type="button" class="tool" id="hint-btn" title="Hint (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span>Hint</span></button>
         <button type="button" class="tool" id="check" title="Check for mistakes (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Check</span></button>
         <button type="button" class="tool" id="restart" title="Start over" aria-label="Start over"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button>
+        <span class="zoom" role="group" aria-label="Zoom">
+          <button type="button" class="tool" id="zoom-out" title="Zoom out (−)" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20M7.5 10.5h6"/></svg></button>
+          <button type="button" class="tool" id="zoom-in" title="Zoom in (+)" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20M7.5 10.5h6M10.5 7.5v6"/></svg></button>
+        </span>
       </div>
       <p class="hint" id="hint">Drag to fill several cells at once. Right-click, or switch to Cross, to mark cells you know are empty.</p>
+      <label class="assist"><input type="checkbox" id="assist"> Show mistakes straight away</label>
       <p class="sr-only" id="announce" aria-live="polite"></p>
     </section>
   </main>
 
   <script src="assets/1.0.0/nonogram.js"></script>
   <script src="assets/1.0.0/puzzles.js"></script>
+  <script src="assets/1.0.0/big.js"></script>
   <script src="assets/1.0.0/app.js"></script>
   <script type="application/json" id="mini-help">{
     "groups": [
@@ -119,11 +127,14 @@
         ["Z", "Undo"],
         ["Y", "Redo"],
         ["C", "Check for mistakes"],
+        ["H", "Hint"],
+        ["+ −", "Zoom in or out"],
         ["Esc", "Back to all puzzles"]
       ]],
       ["Mouse and touch", [
         ["Drag", "Fill a line of cells"],
-        ["Right-click", "Cross out"]
+        ["Right-click", "Cross out"],
+        ["Drag the numbers", "Scroll a zoomed-in board"]
       ]]
     ],
     "source": "https://github.com/adriankylam/kibble"

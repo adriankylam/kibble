@@ -3,6 +3,7 @@
 | Tool | What it does |
 | --- | --- |
 | `check-nonograms.js` | Checks the Nonograms picture pack: unique ids, and every picture has exactly one solution that line logic reaches without guessing. `--show` prints them. The tests run the same check. |
+| `build-nonograms.mjs` | Builds `public/nonograms/assets/1.0.0/big.js`: pixelates the SVG drawings in `pictures/pictures.js` (needs Playwright's Chromium; set `CHROME` to use another browser), flips the fewest cells needed for one logical solution, and fills the hard random pools. `--pictures` redoes only the pictures; `--pool=25:40` redoes one pool on every CPU core. A full run takes about 15 minutes. |
 | `build-letters.mjs` | Rebuilds `public/letters/assets/<version>/words.js` (word lists and daily wheels) from SCOWL. |
 | `letters-blocklist.txt` | Words Letters never accepts, even though SCOWL has them. |
 

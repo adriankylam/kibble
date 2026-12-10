@@ -56,3 +56,54 @@ test('a solved grid is recognised from the clues', () => {
   assert.equal(N.solved([0, 1, 2, 1, 1, 1, 2, 1, 0], 3, 3, N.clues(p)), true);
   assert.equal(N.solved([0, 1, 0, 1, 1, 1, 0, 0, 0], 3, 3, N.clues(p)), false);
 });
+
+test('lookahead solves what line logic alone cannot, and rates it', () => {
+  // Two crossing 1s in a 2×2 have two answers: no logic can settle them.
+  const two = N.clues(N.parse(['#.', '.#']));
+  assert.equal(N.solve(2, 2, two).solved, false);
+  assert.equal(N.rate(2, 2, two), null);
+  // The pack's pictures need no lookahead.
+  const heart = N.parse(pack[0].puzzles[0].rows);
+  assert.equal(N.rate(heart.w, heart.h, N.clues(heart)), 'easy');
+});
+
+const big = require('../public/nonograms/assets/1.0.0/big.js');
+function unpack(b64, size) {
+  const bytes = Buffer.from(b64, 'base64'), rows = [];
+  for (let r = 0; r < size; r++) {
+    let s = '';
+    for (let c = 0; c < size; c++) { const i = r * size + c; s += bytes[i >> 3] & (128 >> (i & 7)) ? '#' : '.'; }
+    rows.push(s);
+  }
+  return rows;
+}
+
+test('every big picture is square, unique by id and solvable by logic', () => {
+  const ids = new Set(pack.flatMap((g) => g.puzzles.map((p) => p.id)));
+  assert.ok(big.pictures.length >= 15);
+  for (const pz of big.pictures) {
+    assert.ok(!ids.has(pz.id), `duplicate id ${pz.id}`);
+    ids.add(pz.id);
+    assert.equal(pz.rows.length, pz.size);
+    assert.ok(pz.rows.every((r) => r.length === pz.size && /^[#.]+$/.test(r)), pz.id);
+    const p = N.parse(pz.rows), cl = N.clues(p);
+    const s = N.solve(p.w, p.h, cl);
+    assert.ok(s.solved, `${pz.id} can't be solved without guessing`);
+    assert.equal(s.grid.join(''), p.cells.join(''), `${pz.id} solves to a different picture`);
+  }
+});
+
+test('the hard pools hold hard grids with one logical answer', () => {
+  for (const size of [15, 20, 25]) {
+    const list = big.pools[size] || [];
+    assert.ok(list.length >= 30, `pool ${size} has ${list.length}`);
+    // Check a sample of each pool (all of them takes a while).
+    for (const e of list.slice(0, 6)) {
+      const rows = unpack(e.g, size), p = N.parse(rows), cl = N.clues(p);
+      const s = N.solve(size, size, cl);
+      assert.ok(s.solved && s.probes > 0, `a ${size}×${size} grid is not hard`);
+      assert.equal(s.grid.join(''), p.cells.join(''));
+      assert.ok(['hard', 'expert'].includes(e.d));
+    }
+  }
+});

@@ -158,6 +158,53 @@
     return { count: found, solution: first, lineOnly: lineOnly };
   }
 
+  /* ---------- Lookahead and difficulty ----------
+   * solve() is how a strong player works: line logic first; when stuck, try a
+   * cell both ways and keep whatever follows from both (or the one way that
+   * doesn't end in a contradiction). It never guesses. Returns the grid it
+   * reached and how much lookahead it needed, which sets the difficulty:
+   *   easy   line logic only, up to 10×10
+   *   medium line logic only, bigger
+   *   hard   needs lookahead a few times
+   *   expert needs lookahead often (12+ times) */
+  function solve(w, h, cl, maxMs) {
+    var until = Date.now() + (maxMs || 20000);
+    var p = propagate(w, h, cl, new Array(w * h).fill(-1));
+    if (p.contradiction) return { solved: false, probes: 0 };
+    var grid = p.grid, probes = 0;
+    while (grid.indexOf(-1) >= 0) {
+      if (Date.now() > until) return { solved: false, grid: grid, probes: probes, timeout: true };
+      var progress = false;
+      for (var i = 0; i < grid.length && !progress; i++) {
+        if (grid[i] !== -1) continue;
+        var a = grid.slice(); a[i] = 1; var ra = propagate(w, h, cl, a);
+        var b = grid.slice(); b[i] = 0; var rb = propagate(w, h, cl, b);
+        if (ra.contradiction && rb.contradiction) return { solved: false, probes: probes };
+        var next = null;
+        if (ra.contradiction) next = rb.grid;
+        else if (rb.contradiction) next = ra.grid;
+        else {
+          // Cells both branches agree on are certain.
+          var agree = grid.slice(), any = false;
+          for (var k = 0; k < grid.length; k++) {
+            if (grid[k] === -1 && ra.grid[k] !== -1 && ra.grid[k] === rb.grid[k]) { agree[k] = ra.grid[k]; any = true; }
+          }
+          if (any) { var rc = propagate(w, h, cl, agree); if (!rc.contradiction) next = rc.grid; }
+        }
+        if (next) { grid = next; probes++; progress = true; }
+      }
+      if (!progress) return { solved: false, grid: grid, probes: probes };
+    }
+    return { solved: true, grid: grid, probes: probes };
+  }
+
+  function rate(w, h, cl) {
+    var s = solve(w, h, cl);
+    if (!s.solved) return null;
+    if (!s.probes) return w * h <= 100 ? 'easy' : 'medium';
+    return s.probes >= 12 ? 'expert' : 'hard';
+  }
+
   /* ---------- Random puzzles ----------
    * Makes a w×h picture with a unique solution that line logic alone can
    * solve (so it never needs a guess). To read as a design rather than noise,
@@ -208,7 +255,7 @@
 
   return {
     runs: runs, parse: parse, clues: clues, lineDone: lineDone, solved: solved,
-    solveLine: solveLine, propagate: propagate, countSolutions: countSolutions,
+    solveLine: solveLine, propagate: propagate, countSolutions: countSolutions, solve: solve, rate: rate,
     generate: generate, seeded: seeded, row: row, col: col,
   };
 });

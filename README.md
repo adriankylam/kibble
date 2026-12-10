@@ -8,7 +8,7 @@ Plain HTML, CSS and JavaScript. There's no build step and nothing to install.
 
 - **Fetch** (`/`): guess the hidden five-letter word in six tries. One word a day for everyone, plus Practice and Past days, stats and streaks, share grid, hard mode and a high-contrast option. This was Five Letters, at wordle.adrianlam.com.
 - **Letters** (`/letters/`): make words from seven letters on a wheel, always using the middle one. A new wheel every day, plus practice wheels. Ranks go from Pup to Top dog. Word lists come from SCOWL (see `tools/README.md`).
-- **Nonograms** (`/nonograms/`): picture logic puzzles. 26 hand-drawn pictures (5×5, 10×10, 15×15), a daily grid (10×10 on weekdays, 15×15 at weekends) and endless random grids. Every grid has one solution that can be reached without guessing (`tools/check-nonograms.js`).
+- **Nonograms** (`/nonograms/`): picture logic puzzles. 44 pictures from 5×5 up to 30×30, a hard daily grid (15×15 on weekdays, 20×20 at weekends) and random grids up to 25×25. Every grid has one solution reachable by logic, with no guessing; the hard ones need lookahead (trying a cell both ways). Big boards zoom and keep their numbers pinned on screen; there are hints and an optional "show mistakes straight away" mode.
 - **Mines** (`/minesweeper/`): minesweeper in three sizes. The first click always opens an area, and with *No guessing* (on by default) every board can be cleared by logic alone. Long-press or Flag mode flags on touch screens.
 - **2048** (`/2048/`): slide tiles, merge matching numbers and reach 2048. Was 2048.adrianlam.com (repo `2048`).
 - **Sudoku** (`/sudoku/`): easy, medium and hard boards, with the game saved as you go. Was sudoku.adrianlam.com (repo `sudoku`).
@@ -31,7 +31,7 @@ Then open http://localhost:8000. To run it the way Cloudflare does, use `npx wra
 | `public/2048/` | 2048 (`assets/<version>/`: rules in `game.js`, page code in `app.js`) |
 | `public/sudoku/` | Sudoku (`assets/<version>/`: boards in `boards.js`, page code in `app.js`) |
 | `public/letters/` | Letters (`letters.js` rules, `words.js` generated word lists and wheels, `app.js` page) |
-| `public/nonograms/` | Nonograms (`nonogram.js` rules and solver, `puzzles.js` picture pack, `app.js` page) |
+| `public/nonograms/` | Nonograms (`nonogram.js` rules and solvers, `puzzles.js` hand-drawn pack, `big.js` big pictures and hard grid pools from `tools/build-nonograms.mjs`, `app.js` page) |
 | `public/minesweeper/` | Mines (`mines.js` rules and no-guess solver, `app.js` page) |
 | `public/common/kibble.*` | The shared Kibble header (brand and game switch), `?solo`, the move from the old addresses, and service worker registration |
 | `public/shared/` | Site bar (hidden on phones), `?` keyboard shortcuts dialog, theme toggle and colours shared by all of Adrian's mini-apps. Copied from [mini-apps-shared](https://github.com/adriankylam/mini-apps-shared); don't edit here |
@@ -39,7 +39,7 @@ Then open http://localhost:8000. To run it the way Cloudflare does, use `npx wra
 | `public/_headers` | Cache rules: versioned files are kept for a year, pages and `sw.js` are always rechecked |
 | `wrangler.jsonc` | Cloudflare Worker with static assets, serving `public/` as it is |
 | `tests/` | Unit tests (2048, Mines, Nonograms, Letters) |
-| `tools/` | Nonogram checker and the Letters word list builder |
+| `tools/` | Nonogram checker and builder (`build-nonograms.mjs`, drawings in `tools/pictures/`), and the Letters word list builder |
 
 ## Deploying
 

@@ -20,8 +20,15 @@
 
   var progress = read(PROGRESS, {}), solvedTimes = read(SOLVED, {}), daily = read(DAILY, {}), prefs = read(PREFS, {});
 
+  // The hand-drawn pack, then the big pictures from big.js grouped by size.
+  var BIG = typeof NonogramBig !== 'undefined' ? NonogramBig : { pictures: [], pools: {} };
+  var GROUPS = NonogramPack.slice();
+  [[20, 'Big'], [25, 'Bigger'], [30, 'Biggest']].forEach(function (g) {
+    var ps = BIG.pictures.filter(function (p) { return p.size === g[0]; });
+    if (ps.length) GROUPS.push({ group: g[1], size: g[0] + '×' + g[0], puzzles: ps });
+  });
   var PACK = [];
-  NonogramPack.forEach(function (g) { g.puzzles.forEach(function (p) { PACK.push(Object.assign({ group: g.group }, p)); }); });
+  GROUPS.forEach(function (g) { g.puzzles.forEach(function (p) { PACK.push(Object.assign({ group: g.group }, p)); }); });
   var byId = {};
   PACK.forEach(function (p) { byId[p.id] = p; });
 
@@ -32,18 +39,48 @@
     return Math.floor((a - b) / 864e5) + 1;
   }
   function isoDate(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  // Weekdays get a 10×10, weekends a 15×15.
-  function dailyPuzzle(d) {
-    var n = dayNumber(d), size = d.getDay() === 0 || d.getDay() === 6 ? 15 : 10;
-    return { id: 'd-' + isoDate(d), name: 'Daily #' + n, rows: Nonogram.generate(size, size, Nonogram.seeded(n * 2654435761)), daily: n, date: isoDate(d) };
+  // Hard grids (15×15 and up) come from pools that tools/build-nonograms.mjs
+  // checked: one answer, reachable by logic, but only with lookahead.
+  function unpack(b64, size) {
+    var bin = atob(b64), rows = [];
+    for (var r = 0; r < size; r++) {
+      var s = '';
+      for (var c = 0; c < size; c++) { var i = r * size + c; s += bin.charCodeAt(i >> 3) & (128 >> (i & 7)) ? '#' : '.'; }
+      rows.push(s);
+    }
+    return rows;
   }
+  function pool(size) { return BIG.pools[size] || []; }
+  var LEVEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert' };
+
+  // Weekdays get a hard 15×15, weekends a hard 20×20.
+  function dailyPuzzle(d) {
+    var n = dayNumber(d), size = d.getDay() === 0 || d.getDay() === 6 ? 20 : 15, list = pool(size), pz;
+    pz = { id: 'd-' + isoDate(d), name: 'Daily #' + n, daily: n, date: isoDate(d) };
+    if (list.length) {
+      var e = list[(n * 37) % list.length];
+      pz.rows = unpack(e.g, size); pz.level = e.d;
+    } else pz.rows = Nonogram.generate(size, size, Nonogram.seeded(n * 2654435761));
+    return pz;
+  }
+  // 5×5 and 10×10 are made on the spot (line logic is enough); bigger sizes
+  // pick from the hard pools. The seed is the pool position plus one.
   function randomPuzzle(size, seed) {
-    return { id: 'r-' + size + '-' + seed, name: size + '×' + size + ' random', rows: Nonogram.generate(size, size, Nonogram.seeded(seed)), random: size, seed: seed };
+    var pz = { id: 'r-' + size + '-' + seed, name: size + '×' + size + ' random', random: size, seed: seed }, list = pool(size);
+    if (size >= 15 && list.length) {
+      var e = list[(seed - 1) % list.length];
+      pz.rows = unpack(e.g, size); pz.level = e.d;
+    } else { pz.rows = Nonogram.generate(size, size, Nonogram.seeded(seed)); pz.level = size <= 5 ? 'easy' : 'medium'; }
+    return pz;
+  }
+  function newSeed(size) {
+    var list = pool(size);
+    return size >= 15 && list.length ? Math.floor(Math.random() * list.length) + 1 : Math.floor(Math.random() * 2147483647) + 1;
   }
 
   /* ---------- State of the open puzzle ---------- */
 
-  var cur = null; // { pz, w, h, sol, cl, grid, undo, redo, elapsed, startedAt, done }
+  var cur = null; // { pz, w, h, sol, cl, grid, undo, redo, elapsed, startedAt, done, bad, mistakes, hints }
   var tool = 1, cursor = 0, tick = 0, cells = [], rowClueEls = [], colClueEls = [];
 
   function open(pz) {
@@ -53,8 +90,11 @@
       pz: pz, w: p.w, h: p.h, sol: p.cells, cl: Nonogram.clues(p), grid: grid,
       undo: [], redo: [], elapsed: saved ? saved.t || 0 : 0, startedAt: 0,
       done: !!solvedTimes[pz.id] && grid.join('').replace(/2/g, '0') === p.cells.join(''),
+      bad: {}, mistakes: saved ? saved.m || 0 : 0, hints: saved ? saved.h || 0 : 0,
     };
+    if (saved && saved.b) saved.b.forEach(function (i) { cur.bad[i] = 1; });
     cursor = 0;
+    var t = $('#toast'); if (t) t.classList.remove('show');
     listEl.hidden = true; playEl.hidden = false;
     build(); render();
     if (!cur.done) startClock();
@@ -75,7 +115,13 @@
     if (cur.startedAt) { cur.elapsed += Date.now() - cur.startedAt; cur.startedAt = cur.done ? 0 : Date.now(); }
     var g = cur.grid.join('');
     if (/^0*$/.test(g) && !cur.elapsed) delete progress[cur.pz.id];
-    else progress[cur.pz.id] = { g: g, t: cur.elapsed };
+    else {
+      var entry = { g: g, t: cur.elapsed }, bad = Object.keys(cur.bad).map(Number);
+      if (cur.mistakes) entry.m = cur.mistakes;
+      if (cur.hints) entry.h = cur.hints;
+      if (bad.length) entry.b = bad;
+      progress[cur.pz.id] = entry;
+    }
     write(PROGRESS, progress);
   }
 
@@ -97,17 +143,36 @@
 
   /* ---------- Board ---------- */
 
+  // The board fits the screen at zoom 1. Big boards on phones would get tiny
+  // cells, so they start at a finger-sized minimum and scroll, with the clues
+  // pinned to the top and left edges. Zoom (+/−) is saved per board size.
+  var COARSE = matchMedia('(pointer: coarse)').matches;
+  function wrapHeight() { return Math.max(300, innerHeight - (innerWidth <= 640 ? 200 : 250)); }
   function cellSize() {
     var maxRow = Math.max.apply(null, cur.cl.rows.map(function (c) { return Math.max(1, c.length); }));
     var maxCol = Math.max.apply(null, cur.cl.cols.map(function (c) { return Math.max(1, c.length); }));
-    var availW = Math.min(innerWidth - 36, 720), availH = innerHeight - (innerWidth <= 640 ? 210 : 280);
-    var size = Math.floor(Math.min((availW - 8) / (cur.w + maxRow * 0.62), Math.max(availH, 360) / (cur.h + maxCol * 0.62)));
-    return { cell: Math.max(18, Math.min(38, size)), maxRow: maxRow, maxCol: maxCol };
+    var availW = Math.min(innerWidth - 36, 736), availH = wrapHeight();
+    var fit = Math.floor(Math.min((availW - 8) / (cur.w + maxRow * 0.62), (availH - 8) / (cur.h + maxCol * 0.62)));
+    fit = Math.max(COARSE ? 17 : 12, Math.min(38, fit));
+    var zoom = (prefs.zoom || {})[cur.w] || 1;
+    return { cell: Math.max(10, Math.min(60, Math.round(fit * zoom))), maxRow: maxRow, maxCol: maxCol };
+  }
+  function zoomBy(f) {
+    var z = prefs.zoom || (prefs.zoom = {}), now = z[cur.w] || 1, next = Math.max(0.5, Math.min(3, now * f));
+    if (Math.abs(next - 1) < 0.05) next = 1;
+    if (next === now) return;
+    var wrap = boardEl.parentNode, cx = (wrap.scrollLeft + wrap.clientWidth / 2) / wrap.scrollWidth, cy = (wrap.scrollTop + wrap.clientHeight / 2) / wrap.scrollHeight;
+    if (next === 1) delete z[cur.w]; else z[cur.w] = +next.toFixed(3);
+    write(PREFS, prefs);
+    build(); render();
+    wrap.scrollLeft = cx * wrap.scrollWidth - wrap.clientWidth / 2;
+    wrap.scrollTop = cy * wrap.scrollHeight - wrap.clientHeight / 2;
   }
 
   function build() {
     var s = cellSize();
     boardEl.style.setProperty('--cell', s.cell + 'px');
+    boardEl.parentNode.style.maxHeight = wrapHeight() + 'px';
     boardEl.style.setProperty('--w', cur.w);
     boardEl.style.setProperty('--h', cur.h);
     boardEl.style.setProperty('--row-clues', s.maxRow);
@@ -163,18 +228,26 @@
     $('#play-title').textContent = title();
   }
 
+  function subline() {
+    var bits = [cur.w + '×' + cur.h];
+    if (cur.pz.level) bits.push(LEVEL[cur.pz.level]);
+    if (cur.mistakes) bits.push(cur.mistakes + ' mistake' + (cur.mistakes > 1 ? 's' : ''));
+    if (cur.hints) bits.push(cur.hints + ' hint' + (cur.hints > 1 ? 's' : ''));
+    return bits.join(' · ');
+  }
+
   function title() {
     var pz = cur.pz;
     if (pz.daily) return pz.name;
     if (pz.random) return pz.name;
     var n = PACK.indexOf(pz) + 1;
-    return cur.done ? pz.name : 'Puzzle ' + n + ' · ' + cur.w + '×' + cur.h;
+    return cur.done ? pz.name : 'Puzzle ' + n;
   }
 
   function render() {
     var g = cur.grid, w = cur.w, h = cur.h, r, c;
     for (var i = 0; i < cells.length; i++) {
-      var cls = 'cell' + (g[i] === 1 ? ' on' : g[i] === 2 ? ' x' : '');
+      var cls = 'cell' + (g[i] === 1 ? ' on' : g[i] === 2 ? ' x' : '') + (g[i] && cur.bad[i] ? ' bad' : '');
       if ((i % w) % 5 === 4 && i % w < w - 1) cls += ' vr';
       if (((i / w) | 0) % 5 === 4 && ((i / w) | 0) < h - 1) cls += ' hr';
       if (i === cursor) cls += ' cursor';
@@ -189,6 +262,7 @@
     boardEl.setAttribute('aria-activedescendant', 'g' + cursor);
     boardEl.classList.toggle('done', cur.done);
     timerEl.textContent = fmt(elapsed());
+    $('#play-sub').textContent = subline();
     $('#undo').disabled = !cur.undo.length || cur.done;
     $('#redo').disabled = !cur.redo.length || cur.done;
     document.querySelectorAll('[data-tool]').forEach(function (b) { b.setAttribute('aria-checked', String(+b.dataset.tool === tool)); });
@@ -196,9 +270,17 @@
 
   /* ---------- Changes, undo and winning ---------- */
 
+  // With "show mistakes straight away" on, a wrong fill becomes a red cross
+  // (and a wrong cross a red fill), and the mistake is counted.
+  function wrong(i, v) { return (v === 1 && !cur.sol[i]) || (v === 2 && cur.sol[i]); }
   function apply(changes) {
     if (!changes.length || cur.done) return;
+    if (prefs.assist) changes.forEach(function (ch) {
+      if (wrong(ch[0], ch[2])) { ch[2] = ch[2] === 1 ? 2 : 1; cur.bad[ch[0]] = 1; cur.mistakes++; }
+    });
+    var hit = prefs.assist && changes.some(function (ch) { return cur.bad[ch[0]] && ch[1] === 0; });
     changes.forEach(function (ch) { cur.grid[ch[0]] = ch[2]; });
+    if (hit) { toast('Mistake'); if (navigator.vibrate) navigator.vibrate(40); }
     cur.undo.push(changes); cur.redo = [];
     if (cur.undo.length > 500) cur.undo.shift();
     startClock();
@@ -224,6 +306,7 @@
     stopClock();
     cur.done = true;
     for (var i = 0; i < cur.grid.length; i++) if (cur.grid[i] === 2) cur.grid[i] = 0;
+    cur.bad = {};
     var best = solvedTimes[cur.pz.id];
     if (!best || cur.elapsed < best) solvedTimes[cur.pz.id] = cur.elapsed;
     write(SOLVED, solvedTimes);
@@ -258,6 +341,8 @@
     var pz = cur.pz, t = solvedTimes[pz.id];
     $('#solved-title').textContent = pz.daily ? 'Daily #' + pz.daily + ' solved' : pz.random ? 'Solved' : 'It’s ' + article(pz.name) + '!';
     var sub = 'Time ' + fmt(cur.elapsed || t || 0);
+    if (cur.mistakes) sub += ' · ' + cur.mistakes + ' mistake' + (cur.mistakes > 1 ? 's' : '');
+    if (cur.hints) sub += ' · ' + cur.hints + ' hint' + (cur.hints > 1 ? 's' : '');
     if (t && cur.elapsed > t) sub += ' · best ' + fmt(t);
     if (pz.daily && daily.streak && daily.last === dayNumber(new Date())) sub += ' · ' + daily.streak + '-day streak';
     $('#solved-sub').textContent = sub;
@@ -290,6 +375,47 @@
     announce(msg);
   }
 
+  // Hint: point out a wrong cell if there is one; otherwise find a cell that
+  // one row or column settles from what's already marked, and mark it.
+  function hint() {
+    if (!cur || cur.done) return;
+    var i, w = cur.w, h = cur.h;
+    for (i = 0; i < cur.grid.length; i++) if (cur.grid[i] && wrong(i, cur.grid[i])) {
+      cursor = i; render();
+      cells[i].classList.add('flash');
+      (function (k) { setTimeout(function () { cells[k].classList.remove('flash'); render(); }, 1600); })(i);
+      toast('This cell is wrong'); announce('Row ' + ((i / w | 0) + 1) + ', column ' + (i % w + 1) + ' is wrong');
+      return;
+    }
+    var know = cur.grid.map(function (v) { return v === 1 ? 1 : v === 2 ? 0 : -1; });
+    var found = null, k, r, c, line, res;
+    for (r = 0; r < h && !found; r++) {
+      line = know.slice(r * w, r * w + w); res = Nonogram.solveLine(line, cur.cl.rows[r]);
+      if (res) for (k = 0; k < w; k++) if (line[k] === -1 && res[k] !== -1) { found = { i: r * w + k, v: res[k], el: rowClueEls[r], what: 'Row ' + (r + 1) }; break; }
+    }
+    for (c = 0; c < w && !found; c++) {
+      line = []; for (r = 0; r < h; r++) line.push(know[r * w + c]);
+      res = Nonogram.solveLine(line, cur.cl.cols[c]);
+      if (res) for (k = 0; k < h; k++) if (line[k] === -1 && res[k] !== -1) { found = { i: k * w + c, v: res[k], el: colClueEls[c], what: 'Column ' + (c + 1) }; break; }
+    }
+    if (!found) { // Needs lookahead: reveal a filled cell next to what's known.
+      var options = [];
+      for (i = 0; i < know.length; i++) if (know[i] === -1 && cur.sol[i]) options.push(i);
+      if (!options.length) return;
+      i = options[Math.floor(Math.random() * options.length)];
+      found = { i: i, v: 1, el: null, what: 'No single line settles a cell now, so here is one' };
+    }
+    cur.hints++;
+    cursor = found.i;
+    var was = prefs.assist; prefs.assist = false; // a hint is never a mistake
+    apply([[found.i, cur.grid[found.i], found.v ? 1 : 2]]);
+    prefs.assist = was;
+    if (found.el) { found.el.classList.add('tip'); setTimeout(function () { found.el.classList.remove('tip'); }, 2200); }
+    var msg = found.el ? found.what + ' settles this cell' : found.what;
+    toast(msg); announce(msg + ': ' + (found.v ? 'filled' : 'empty'));
+    var el = cells[found.i]; if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
   var toastTimer = 0;
   function toast(text) {
     var el = $('#toast');
@@ -309,21 +435,23 @@
     return el && boardEl.contains(el) ? +el.dataset.i : -1;
   }
   function paintCell(i) {
-    if (i < 0 || stroke.changes[i]) return;
+    if (i < 0 || stroke.changes[i] || stroke.stopped) return;
     var v = cur.grid[i], next;
     if (stroke.paint === 0) { if (v !== stroke.target) return; next = 0; }  // erasing only clears that kind
     else { if (v !== 0) return; next = stroke.paint; }                      // painting only fills empties
     stroke.changes[i] = [i, v, next];
     cur.grid[i] = next;
+    if (prefs.assist && next && wrong(i, next)) stroke.stopped = true; // stop at a mistake
   }
   function paintTo(i) {
     if (i < 0) return;
     var w = cur.w, sr = stroke.start / w | 0, sc = stroke.start % w, r = i / w | 0, c = i % w;
     if (!stroke.axis && i !== stroke.start) stroke.axis = Math.abs(r - sr) > Math.abs(c - sc) ? 'v' : 'h';
     if (stroke.axis === 'h') r = sr; else if (stroke.axis === 'v') c = sc;
-    var a, b, k;
-    if (stroke.axis === 'h') { a = Math.min(sc, c); b = Math.max(sc, c); for (k = a; k <= b; k++) paintCell(sr * w + k); }
-    else if (stroke.axis === 'v') { a = Math.min(sr, r); b = Math.max(sr, r); for (k = a; k <= b; k++) paintCell(k * w + sc); }
+    var a, k;
+    // Walk out from the starting cell so a mistake stops the stroke where it is.
+    if (stroke.axis === 'h') { a = c < sc ? -1 : 1; for (k = sc; k !== c + a; k += a) paintCell(sr * w + k); }
+    else if (stroke.axis === 'v') { a = r < sr ? -1 : 1; for (k = sr; k !== r + a; k += a) paintCell(k * w + sc); }
     cursor = r * w + c;
     render();
   }
@@ -381,6 +509,9 @@
     if (k === 'z' && !e.shiftKey) undo();
     else if (k === 'y' || (k === 'z' && e.shiftKey)) redo();
     else if (!mod && k === 'c' && !cur.done) check();
+    else if (!mod && k === 'h' && !cur.done) hint();
+    else if (!mod && (k === '+' || k === '=')) zoomBy(1.25);
+    else if (!mod && (k === '-' || k === '_')) zoomBy(0.8);
     else if (k === 'escape') { location.hash = ''; }
     else return;
     e.preventDefault();
@@ -394,10 +525,15 @@
   $('#undo').addEventListener('click', undo);
   $('#redo').addEventListener('click', redo);
   $('#check').addEventListener('click', check);
+  $('#hint-btn').addEventListener('click', hint);
+  $('#zoom-in').addEventListener('click', function () { zoomBy(1.25); });
+  $('#zoom-out').addEventListener('click', function () { zoomBy(0.8); });
+  $('#assist').checked = !!prefs.assist;
+  $('#assist').addEventListener('change', function () { prefs.assist = this.checked; write(PREFS, prefs); });
   $('#restart').addEventListener('click', function () {
     var ch = [];
     cur.grid.forEach(function (v, i) { if (v) ch.push([i, v, 0]); });
-    if (ch.length) { apply(ch); toast('Cleared. Undo brings it back.'); }
+    if (ch.length) { var was = prefs.assist; prefs.assist = false; apply(ch); prefs.assist = was; toast('Cleared. Undo brings it back.'); }
   });
   $('#next').addEventListener('click', function () {
     if (cur.pz.random) { location.hash = 'random/' + cur.pz.random; route(true); return; }
@@ -406,7 +542,7 @@
   });
   if (prefs.tool === 2) tool = 2;
   if (matchMedia('(pointer: coarse)').matches) {
-    $('#hint').textContent = 'Drag to fill several cells at once. Switch to Cross to mark cells you know are empty.';
+    $('#hint').textContent = 'Drag to fill several cells at once. Switch to Cross to mark cells you know are empty. On a zoomed-in board, drag the numbers to scroll.';
   }
 
   /* ---------- Puzzle list ---------- */
@@ -422,14 +558,14 @@
 
   function renderList() {
     var today = new Date(), d = dailyPuzzle(today), dSolved = solvedTimes[d.id], dProg = progress[d.id];
-    $('#daily-sub').textContent = d.name + ' · ' + d.rows.length + '×' + d.rows.length + (dSolved ? ' · solved in ' + fmt(dSolved) : dProg ? ' · in progress' : '');
+    $('#daily-sub').textContent = d.name + ' · ' + d.rows.length + '×' + d.rows.length + (d.level ? ' · ' + LEVEL[d.level] : '') + (dSolved ? ' · solved in ' + fmt(dSolved) : dProg ? ' · in progress' : '');
     $('#daily-thumb').innerHTML = dSolved ? thumb(d.rows, null, true) : dProg ? thumb(d.rows, dProg.g, false) : '<span class="q">' + d.rows.length + '</span>';
     var streak = daily.last >= dayNumber(today) - 1 ? daily.streak || 0 : 0;
     $('#daily-badge').textContent = streak > 1 ? streak + '-day streak' : dSolved ? 'Done' : 'New';
     $('#daily-card').classList.toggle('is-done', !!dSolved);
 
     var html = '', solvedCount = 0;
-    NonogramPack.forEach(function (g) {
+    GROUPS.forEach(function (g) {
       var done = g.puzzles.filter(function (p) { return solvedTimes[p.id]; }).length;
       solvedCount += done;
       html += '<section class="group"><h2>' + g.group + ' <small>' + g.size + ' · ' + done + ' of ' + g.puzzles.length + '</small></h2><div class="tiles">';
@@ -457,12 +593,12 @@
       var d = new Date(+m[1], +m[2] - 1, +m[3]);
       if (d <= new Date() && dayNumber(d) >= 1) return open(dailyPuzzle(d));
     }
-    if ((m = /^random\/(5|10|15)$/.exec(h))) {
+    if ((m = /^random\/(5|10|15|20|25)$/.exec(h))) {
       var size = +m[1], last = prefs['random' + size];
       // Keep the unfinished random grid; make a new one once it's solved (or on "Another one").
       if (fresh === true || !last || solvedTimes['r-' + size + '-' + last]) {
         if (last) { delete progress['r-' + size + '-' + last]; delete solvedTimes['r-' + size + '-' + last]; }
-        last = prefs['random' + size] = Math.floor(Math.random() * 2147483647) + 1;
+        last = prefs['random' + size] = newSeed(size);
         write(PREFS, prefs); write(SOLVED, solvedTimes); write(PROGRESS, progress);
       }
       return open(randomPuzzle(size, last));
@@ -494,5 +630,8 @@
       apply(ch); return last;
     },
     dailyPuzzle: dailyPuzzle,
+    randomPuzzle: randomPuzzle,
+    hint: hint,
+    zoomBy: zoomBy,
   };
 })();

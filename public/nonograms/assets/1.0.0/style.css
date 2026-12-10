@@ -53,7 +53,7 @@ a.feature:hover { border-color: var(--accent); }
 .badge { position: absolute; top: 10px; right: 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
 .daily.is-done .badge { color: var(--muted); }
 .random { flex-direction: column; align-items: flex-start; justify-content: center; }
-.sizes { display: flex; gap: 6px; margin-top: 2px; }
+.sizes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .sizes a {
   padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line); text-decoration: none;
   font-size: 13px; font-weight: 600; background: var(--bg);
@@ -92,20 +92,24 @@ a.feature:hover { border-color: var(--accent); }
 .back svg, .tool svg, .seg svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .timer { justify-self: end; font: 700 1rem/1 var(--mini-font); font-variant-numeric: tabular-nums; color: var(--muted); }
 
-.board-wrap { max-width: 100%; overflow: auto; padding: 2px; }
+.play-sub { margin: -10px 0 0; color: var(--muted); font-size: 13px; font-weight: 600; text-align: center; min-height: 1em; }
+/* The wrap scrolls when the board is bigger than the screen; the clue strips
+   stick to its top and left edges so the numbers stay in view. */
+.board-wrap { max-width: 100%; overflow: auto; padding: 0 2px 2px 0; overscroll-behavior: contain; }
 .board {
-  --clue: calc(var(--cell) * .62);
+  --clue: max(12px, calc(var(--cell) * .62));
   display: grid;
   grid-template-columns: calc(var(--row-clues) * var(--clue) + 8px) calc(var(--w) * var(--cell));
   grid-template-rows: calc(var(--col-clues) * var(--clue) + 6px) calc(var(--h) * var(--cell));
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-  font-size: calc(var(--cell) * .48);
+  font-size: max(10px, calc(var(--cell) * .48));
   outline: none;
 }
 .board:focus-visible .cell.cursor { box-shadow: inset 0 0 0 2px var(--accent); }
-.corner { grid-area: 1 / 1; }
-.col-clues { grid-area: 1 / 2; display: flex; align-items: flex-end; }
-.row-clues { grid-area: 2 / 1; display: flex; flex-direction: column; }
+.corner { grid-area: 1 / 1; position: sticky; top: 0; left: 0; z-index: 3; background: var(--bg); }
+.col-clues { grid-area: 1 / 2; display: flex; align-items: flex-end; position: sticky; top: 0; z-index: 2; background: var(--bg); }
+.row-clues { grid-area: 2 / 1; display: flex; flex-direction: column; position: sticky; left: 0; z-index: 2; background: var(--bg); }
+.corner, .col-clues, .row-clues { touch-action: pan-x pan-y; }
 .cells {
   grid-area: 2 / 2; display: flex; flex-direction: column; touch-action: none;
   border: 2px solid var(--grid-strong); border-radius: 4px; background: var(--surface);
@@ -121,6 +125,7 @@ a.feature:hover { border-color: var(--accent); }
 .clue.row span { min-width: var(--clue); }
 .clue.done { color: var(--clue-done); }
 .clue.hot { background: var(--hot); }
+.clue.tip { background: rgb(240 180 40 / .28); color: var(--ink); }
 
 .cell {
   width: var(--cell); height: var(--cell); flex: none; position: relative; cursor: pointer;
@@ -139,6 +144,9 @@ a.feature:hover { border-color: var(--accent); }
     linear-gradient(-45deg, transparent calc(50% - 1px), var(--cross) calc(50% - 1px), var(--cross) calc(50% + 1px), transparent calc(50% + 1px));
 }
 .cell.flash::before { background: var(--bad); opacity: .85; }
+.cell.bad.x::after { --cross: var(--bad); }
+.cell.bad.x::before { background: rgb(224 72 62 / .14); }
+.cell.bad.on::before { background: var(--bad); }
 .cell.flash.x::after { filter: none; }
 @media (hover: hover) { .board:not(.done) .cell:hover:not(.on)::before { background: var(--hot); } }
 
@@ -161,6 +169,10 @@ a.feature:hover { border-color: var(--accent); }
 .tool:hover:not(:disabled) { border-color: var(--accent); }
 .tool:disabled { opacity: .45; cursor: default; }
 .hint { margin: 0; max-width: 520px; text-align: center; color: var(--muted); font-size: 14px; }
+.zoom { display: inline-flex; gap: 4px; }
+.assist { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; cursor: pointer; }
+.assist input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+.ng-play:has(#solved:not([hidden])) .assist { display: none; }
 
 .solved-card { text-align: center; animation: rise .4s .3s both; }
 .solved-title { margin: 0; font-size: 1.35rem; font-weight: 750; }

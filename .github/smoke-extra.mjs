@@ -109,6 +109,19 @@ async function playGame(page, pagePath, fail) {
     await page.locator('#g' + last).tap();
     if (await page.locator('#solved').isHidden()) fail('a solved nonogram did not show as solved');
     if (!(await page.locator('#solved-title').textContent()).includes('heart')) fail('the first picture should be a heart');
+    // A zoomed-in 30×30 picture on a phone scrolls, with the column numbers pinned on top.
+    await page.evaluate(() => { location.hash = 'p/x-bicycle'; });
+    await page.waitForFunction(() => window.__nonograms.current && window.__nonograms.current.w === 30);
+    const pinned = await page.evaluate(() => {
+      window.__nonograms.zoomBy(2);
+      const wrap = document.querySelector('#board-wrap'), cols = document.querySelector('.col-clues');
+      const before = cols.getBoundingClientRect().top;
+      wrap.scrollTop = 200;
+      return { scrolls: wrap.scrollHeight > wrap.clientHeight, moved: Math.abs(cols.getBoundingClientRect().top - before) };
+    });
+    if (!pinned.scrolls || pinned.moved > 1) fail(`big board should scroll with pinned clues (${JSON.stringify(pinned)})`);
+    const hinted = await page.evaluate(() => { window.__nonograms.hint(); return window.__nonograms.current.grid.some((v) => v); });
+    if (!hinted) fail('a hint should mark a cell');
   }
   if (pagePath === 'letters/') {
     await page.keyboard.press('Escape'); // first-visit help
