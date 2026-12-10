@@ -67,6 +67,16 @@ async function playGame(page, pagePath, fail) {
     if (!pinned.scrolls || pinned.moved > 1) fail(`big board should scroll with pinned clues (${JSON.stringify(pinned)})`);
     const hinted = await page.evaluate(() => { window.__nonograms.hint(); return window.__nonograms.current.grid.some((v) => v); });
     if (!hinted) fail('a hint should mark a cell');
+    // Settings, progress and the tutorial.
+    await page.locator('#play [data-open="settings"]').tap();
+    if (!(await page.locator('#dlg-settings').isVisible())) fail('the settings button should open Settings');
+    await page.locator('#set-mistakes [data-value="lives"]').tap();
+    if ((await page.evaluate(() => window.__nonograms.opt('mistakes'))) !== 'lives') fail('picking 3 lives should save');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => { location.hash = 'learn'; });
+    await page.waitForFunction(() => window.__nonograms.current && window.__nonograms.current.pz.tutorial);
+    for (const i of [5, 6, 7, 8, 9]) await page.locator('#g' + i).tap();
+    if (!(await page.locator('#tut-step').textContent()).includes('2 of')) fail('filling row 2 should move the tutorial on');
   }
   if (pagePath === 'solitaire/') {
     // Deal a known Klondike game, tap the stock, then tap a card that can move.

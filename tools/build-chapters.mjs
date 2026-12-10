@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds public/nonograms/assets/1.3.0/chapters.js from the pixel art in
+// Builds public/nonograms/assets/1.4.0/chapters.js from the pixel art in
 // tools/pictures/chapters/*.js.
 //
 //   node tools/build-chapters.mjs             # check, fix and write
@@ -16,10 +16,10 @@ import path from 'node:path';
 
 const require = createRequire(import.meta.url);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const N = require(path.join(root, 'public/nonograms/assets/1.3.0/nonogram.js'));
+const N = require(path.join(root, 'public/nonograms/assets/1.4.0/nonogram.js'));
 const PALETTE = require(path.join(root, 'tools/pictures/palette.js'));
 const ORDER = require(path.join(root, 'tools/pictures/chapters/order.js'));
-const OUT = path.join(root, 'public/nonograms/assets/1.3.0/chapters.js');
+const OUT = path.join(root, 'public/nonograms/assets/1.4.0/chapters.js');
 const KEY = '123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 const rand = N.seeded(424242);
