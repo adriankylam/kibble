@@ -20,7 +20,7 @@ const FILES = [
   '/nonograms/assets/1.3.0/style.css', '/nonograms/assets/1.3.0/nonogram.js', '/nonograms/assets/1.3.0/puzzles.js', '/nonograms/assets/1.3.0/big.js', '/nonograms/assets/1.3.0/chapters.js', '/nonograms/assets/1.3.0/app.js',
   '/minesweeper/assets/1.1.0/style.css', '/minesweeper/assets/1.1.0/mines.js', '/minesweeper/assets/1.1.0/app.js',
   '/solitaire/assets/1.2.0/style.css', '/solitaire/assets/1.2.0/cards.js', '/solitaire/assets/1.2.0/app.js',
-  '/mahjong/assets/1.0.0/style.css', '/mahjong/assets/1.0.0/tiles.js', '/mahjong/assets/1.0.0/mahjong.js', '/mahjong/assets/1.0.0/app.js',
+  '/mahjong/assets/1.0.1/style.css', '/mahjong/assets/1.0.1/tiles.js', '/mahjong/assets/1.0.1/mahjong.js', '/mahjong/assets/1.0.1/app.js',
   '/shared/mini.1.2.0.js',
   '/common/kibble.1.1.1.css', '/common/kibble.1.2.0.js', '/common/game-head.1.0.0.css',
   '/icons/icon.v4.svg', '/icons/favicon.v4.ico', '/icons/apple-touch-icon.v4.png',

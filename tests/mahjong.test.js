@@ -1,7 +1,7 @@
 // Run with: npm test
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const M = require('../public/mahjong/assets/1.0.0/mahjong.js');
+const M = require('../public/mahjong/assets/1.0.1/mahjong.js');
 
 test('layouts have an even number of tiles, no overlaps, and nothing floating', () => {
   for (const L of M.LAYOUTS) {
