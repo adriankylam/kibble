@@ -14,8 +14,9 @@
   <script src="../common/kibble.1.2.0.js"></script>
   <link rel="stylesheet" href="https://adrianlam.com/shared/1/mini.css">
   <script src="../shared/mini.1.2.0.js"></script>
-  <link rel="stylesheet" href="assets/1.1.0/style.css">
+  <link rel="stylesheet" href="assets/1.2.0/style.css">
   <link rel="stylesheet" href="../common/kibble.1.1.1.css">
+  <link rel="stylesheet" href="../common/game-head.1.0.0.css">
 </head>
 <body>
   <div class="mini-bar">
@@ -47,28 +48,31 @@
     <nav class="kb-switch" aria-label="Games"><a href="/">Fetch</a><a href="/letters/">Letters</a><a href="/sudoku/">Sudoku</a><a href="/nonograms/">Nonograms</a><a href="/minesweeper/">Mines</a><a href="/solitaire/">Solitaire</a><a href="/2048/" aria-current="page">2048</a></nav>
   </header>
 
+  <div class="kg-head">
+    <div class="kg-top">
+      <div class="kg-title">
+        <h1>2048</h1>
+        <p class="kg-sub">Merge matching tiles to reach 2048.</p>
+      </div>
+    </div>
+    <div class="kg-bar">
+      <button type="button" class="kg-new" id="new-game">New game</button>
+    </div>
+  </div>
+
   <main>
     <section class="game">
-      <header>
-        <h1>2048</h1>
-        <div class="scores">
-          <div class="score">
-            <span class="label">Score</span>
-            <span id="score">0</span>
-            <span id="bump" aria-hidden="true"></span>
-          </div>
-          <div class="score">
-            <span class="label">Best</span>
-            <span id="best">0</span>
-          </div>
+      <div class="scores">
+        <div class="score">
+          <span class="label">Score</span>
+          <span id="score">0</span>
+          <span id="bump" aria-hidden="true"></span>
         </div>
-      </header>
-
-      <div class="bar">
-        <p class="hint">Merge matching tiles to reach 2048.</p>
-        <button id="new-game" class="primary">New game</button>
+        <div class="score">
+          <span class="label">Best</span>
+          <span id="best">0</span>
+        </div>
       </div>
-
       <div class="board-wrap">
         <div id="board" tabindex="0" role="img" aria-label="Game board">
           <div class="cells" aria-hidden="true">
@@ -93,8 +97,8 @@
     </section>
   </main>
 
-  <script src="assets/1.1.0/game.js"></script>
-  <script src="assets/1.1.0/app.js"></script>
+  <script src="assets/1.2.0/game.js"></script>
+  <script src="assets/1.2.0/app.js"></script>
   <script type="application/json" id="mini-help">{
     "groups": [
       ["Game", [

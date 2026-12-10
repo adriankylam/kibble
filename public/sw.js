@@ -10,18 +10,18 @@
 // The shared stylesheet is live on adrianlam.com, so it goes to the network
 // first and falls back to the copy cached on the last visit. The app switcher's
 // list (adrianlam.com/apps/) is a frame and is never cached here.
-const VERSION = 'kibble-1.6.0'
+const VERSION = 'kibble-1.7.0'
 const FILES = [
   '/', '/2048/', '/sudoku/', '/manifest.v5.webmanifest', '/favicon.ico',
-  '/css/style.v4.css', '/js/app.v3.js', '/js/words.v1.js',
-  '/2048/assets/1.1.0/style.css', '/2048/assets/1.1.0/game.js', '/2048/assets/1.1.0/app.js',
-  '/sudoku/assets/1.1.0/style.css', '/sudoku/assets/1.1.0/boards.js', '/sudoku/assets/1.1.0/app.js',
-  '/letters/assets/1.0.0/style.css', '/letters/assets/1.0.0/words.js', '/letters/assets/1.0.0/letters.js', '/letters/assets/1.0.0/app.js',
-  '/nonograms/assets/1.2.0/style.css', '/nonograms/assets/1.2.0/nonogram.js', '/nonograms/assets/1.2.0/puzzles.js', '/nonograms/assets/1.2.0/big.js', '/nonograms/assets/1.2.0/chapters.js', '/nonograms/assets/1.2.0/app.js',
-  '/minesweeper/assets/1.0.0/style.css', '/minesweeper/assets/1.0.0/mines.js', '/minesweeper/assets/1.0.0/app.js',
-  '/solitaire/assets/1.0.0/style.css', '/solitaire/assets/1.0.0/cards.js', '/solitaire/assets/1.0.0/app.js',
+  '/css/style.v5.css', '/js/app.v3.js', '/js/words.v1.js',
+  '/2048/assets/1.2.0/style.css', '/2048/assets/1.2.0/game.js', '/2048/assets/1.2.0/app.js',
+  '/sudoku/assets/1.2.0/style.css', '/sudoku/assets/1.2.0/boards.js', '/sudoku/assets/1.2.0/app.js',
+  '/letters/assets/1.1.0/style.css', '/letters/assets/1.1.0/words.js', '/letters/assets/1.1.0/letters.js', '/letters/assets/1.1.0/app.js',
+  '/nonograms/assets/1.3.0/style.css', '/nonograms/assets/1.3.0/nonogram.js', '/nonograms/assets/1.3.0/puzzles.js', '/nonograms/assets/1.3.0/big.js', '/nonograms/assets/1.3.0/chapters.js', '/nonograms/assets/1.3.0/app.js',
+  '/minesweeper/assets/1.1.0/style.css', '/minesweeper/assets/1.1.0/mines.js', '/minesweeper/assets/1.1.0/app.js',
+  '/solitaire/assets/1.1.0/style.css', '/solitaire/assets/1.1.0/cards.js', '/solitaire/assets/1.1.0/app.js',
   '/shared/mini.1.2.0.js',
-  '/common/kibble.1.1.1.css', '/common/kibble.1.2.0.js',
+  '/common/kibble.1.1.1.css', '/common/kibble.1.2.0.js', '/common/game-head.1.0.0.css',
   '/icons/icon.v3.svg', '/icons/favicon.v3.ico', '/icons/apple-touch-icon.v3.png',
   '/icons/icon-192.v3.png', '/icons/icon-512.v3.png', '/icons/maskable-512.v3.png',
 ]

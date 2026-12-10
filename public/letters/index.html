@@ -14,8 +14,9 @@
   <script src="../common/kibble.1.2.0.js"></script>
   <link rel="stylesheet" href="https://adrianlam.com/shared/1/mini.css">
   <script src="../shared/mini.1.2.0.js"></script>
-  <link rel="stylesheet" href="assets/1.0.0/style.css">
+  <link rel="stylesheet" href="assets/1.1.0/style.css">
   <link rel="stylesheet" href="../common/kibble.1.1.1.css">
+  <link rel="stylesheet" href="../common/game-head.1.0.0.css">
 </head>
 <body>
   <div class="mini-bar">
@@ -47,23 +48,25 @@
     <nav class="kb-switch" aria-label="Games"><a href="/">Fetch</a><a href="/letters/" aria-current="page">Letters</a><a href="/sudoku/">Sudoku</a><a href="/nonograms/">Nonograms</a><a href="/minesweeper/">Mines</a><a href="/solitaire/">Solitaire</a><a href="/2048/">2048</a></nav>
   </header>
 
-  <main class="lt">
-    <div class="lt-head">
-      <div>
+  <div class="kg-head">
+    <div class="kg-top">
+      <div class="kg-title">
         <h1>Letters</h1>
-        <p class="sub" id="sub">Daily</p>
+        <p class="kg-sub" id="sub">Daily</p>
       </div>
-      <div class="head-tools">
-        <div class="seg" role="radiogroup" aria-label="Mode">
-          <button type="button" role="radio" aria-checked="true" data-mode="daily">Daily</button>
-          <button type="button" role="radio" aria-checked="false" data-mode="practice">Practice</button>
-        </div>
-        <button type="button" class="icon-btn" id="btn-how" aria-label="How to play" title="How to play">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.9"/><circle cx="12" cy="17.2" r=".6" class="dot"/></svg>
-        </button>
+      <div class="kg-icons">
+        <button type="button" class="kg-icon" id="btn-how" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.9"/><circle cx="12" cy="17.2" r=".6" class="dot"/></svg></button>
       </div>
     </div>
+    <div class="kg-bar">
+      <div class="kg-seg" role="radiogroup" aria-label="Mode">
+        <button type="button" role="radio" aria-checked="true" data-mode="daily">Daily</button>
+        <button type="button" role="radio" aria-checked="false" data-mode="practice">Practice</button>
+      </div>
+    </div>
+  </div>
 
+  <main class="lt">
     <div class="lt-body">
       <section class="play" aria-label="Wheel">
         <div class="rank" id="rank">
@@ -127,9 +130,9 @@
     </form>
   </dialog>
 
-  <script src="assets/1.0.0/words.js"></script>
-  <script src="assets/1.0.0/letters.js"></script>
-  <script src="assets/1.0.0/app.js"></script>
+  <script src="assets/1.1.0/words.js"></script>
+  <script src="assets/1.1.0/letters.js"></script>
+  <script src="assets/1.1.0/app.js"></script>
   <script type="application/json" id="mini-help">{
     "groups": [
       ["Wheel", [

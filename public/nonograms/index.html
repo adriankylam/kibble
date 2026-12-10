@@ -14,8 +14,9 @@
   <script src="../common/kibble.1.2.0.js"></script>
   <link rel="stylesheet" href="https://adrianlam.com/shared/1/mini.css">
   <script src="../shared/mini.1.2.0.js"></script>
-  <link rel="stylesheet" href="assets/1.2.0/style.css">
+  <link rel="stylesheet" href="assets/1.3.0/style.css">
   <link rel="stylesheet" href="../common/kibble.1.1.1.css">
+  <link rel="stylesheet" href="../common/game-head.1.0.0.css">
 </head>
 <body>
   <div class="mini-bar">
@@ -50,9 +51,13 @@
   <main class="ng">
     <!-- Puzzle list -->
     <section id="list" class="ng-list" aria-labelledby="list-title">
-      <div class="ng-head">
-        <h1 id="list-title">Nonograms</h1>
-        <p class="sub">Fill the grid so each row and column matches its numbers, and a picture appears.</p>
+      <div class="kg-head">
+        <div class="kg-top">
+          <div class="kg-title">
+            <h1 id="list-title">Nonograms</h1>
+            <p class="kg-sub">Fill the grid so each row and column matches its numbers, and a picture appears.</p>
+          </div>
+        </div>
       </div>
       <div class="ng-featured">
         <a class="feature daily" id="daily-card" href="#daily">
@@ -74,25 +79,35 @@
 
     <!-- One chapter -->
     <section id="chapter" class="ng-chapter" hidden aria-labelledby="chapter-title">
-      <div class="play-head">
-        <a class="back" href="#" aria-label="All chapters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Chapters</span></a>
-        <h1 id="chapter-title">Chapter</h1>
-        <span class="chapter-count" id="chapter-count"></span>
+      <div class="kg-head">
+        <div class="kg-top">
+          <div class="kg-title">
+            <h1 id="chapter-title">Chapter</h1>
+            <p class="kg-sub" id="chapter-blurb"></p>
+          </div>
+        </div>
+        <div class="kg-bar"><a class="kg-back" href="#" aria-label="All chapters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Chapters</span></a></div>
       </div>
-      <p class="sub center" id="chapter-blurb"></p>
-      <p class="credit center" id="chapter-credit" hidden></p>
-      <div class="progress" aria-hidden="true"><span id="chapter-bar"></span></div>
+      <div class="chapter-status">
+        <span class="chapter-count" id="chapter-count"></span>
+        <div class="progress" aria-hidden="true"><span id="chapter-bar"></span></div>
+      </div>
+      <p class="credit" id="chapter-credit" hidden></p>
       <div id="chapter-tiles" class="tiles big"></div>
     </section>
 
     <!-- Playing -->
     <section id="play" class="ng-play" hidden aria-labelledby="play-title">
-      <div class="play-head">
-        <a class="back" id="play-back" href="#" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span id="play-back-label">Puzzles</span></a>
-        <h1 id="play-title">Puzzle</h1>
-        <span class="timer" id="timer" aria-label="Time">0:00</span>
+      <div class="kg-head">
+        <div class="kg-top">
+          <div class="kg-title">
+            <h1 id="play-title">Puzzle</h1>
+            <p class="kg-sub" id="play-sub"></p>
+          </div>
+        </div>
+        <div class="kg-bar"><a class="kg-back" id="play-back" href="#" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span id="play-back-label">Puzzles</span></a></div>
       </div>
-      <p class="play-sub" id="play-sub"></p>
+      <div class="play-status"><span class="timer" id="timer" aria-label="Time">0:00</span></div>
 
       <div class="board-wrap" id="board-wrap">
         <div id="board" class="board" role="grid" aria-labelledby="play-title" tabindex="0" data-mini-keys="help"></div>
@@ -132,11 +147,11 @@
     </section>
   </main>
 
-  <script src="assets/1.2.0/nonogram.js"></script>
-  <script src="assets/1.2.0/puzzles.js"></script>
-  <script src="assets/1.2.0/big.js"></script>
-  <script src="assets/1.2.0/chapters.js"></script>
-  <script src="assets/1.2.0/app.js"></script>
+  <script src="assets/1.3.0/nonogram.js"></script>
+  <script src="assets/1.3.0/puzzles.js"></script>
+  <script src="assets/1.3.0/big.js"></script>
+  <script src="assets/1.3.0/chapters.js"></script>
+  <script src="assets/1.3.0/app.js"></script>
   <script type="application/json" id="mini-help">{
     "groups": [
       ["Board", [

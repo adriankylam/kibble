@@ -14,8 +14,9 @@
   <script src="common/kibble.1.2.0.js"></script>
   <link rel="stylesheet" href="https://adrianlam.com/shared/1/mini.css">
   <script src="shared/mini.1.2.0.js" data-legacy-key="fiveletters:settings"></script>
-  <link rel="stylesheet" href="css/style.v4.css">
+  <link rel="stylesheet" href="css/style.v5.css">
   <link rel="stylesheet" href="common/kibble.1.1.1.css">
+  <link rel="stylesheet" href="common/game-head.1.0.0.css">
   <script>
     // Apply high contrast before first paint so the page doesn't flash. The theme is applied by shared/mini.*.js.
     try {
@@ -54,31 +55,28 @@
     <nav class="kb-switch" aria-label="Games"><a href="/" aria-current="page">Fetch</a><a href="/letters/">Letters</a><a href="/sudoku/">Sudoku</a><a href="/nonograms/">Nonograms</a><a href="/minesweeper/">Mines</a><a href="/solitaire/">Solitaire</a><a href="/2048/">2048</a></nav>
   </header>
 
-  <div class="app">
-    <header class="top">
-      <button class="icon-btn" id="btn-help" aria-label="How to play" title="How to play">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.9"/><circle cx="12" cy="17.2" r=".6" class="fill"/></svg>
-      </button>
-      <div class="title">
+  <div class="kg-head">
+    <div class="kg-top">
+      <div class="kg-title">
         <h1>Fetch</h1>
-        <p class="subtitle" id="subtitle">Daily #1</p>
+        <p class="kg-sub" id="subtitle">Daily #1</p>
       </div>
-      <div class="top-right">
-        <button class="icon-btn" id="btn-stats" aria-label="Statistics" title="Statistics">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-9"/></svg>
-        </button>
-        <button class="icon-btn" id="btn-settings" aria-label="Settings" title="Settings">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-        </button>
+      <div class="kg-icons">
+        <button class="kg-icon" type="button" id="btn-help" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.9"/><circle cx="12" cy="17.2" r=".6" class="fill"/></svg></button>
+        <button class="kg-icon" type="button" id="btn-stats" aria-label="Statistics" title="Statistics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-9"/></svg></button>
+        <button class="kg-icon" type="button" id="btn-settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       </div>
-    </header>
+    </div>
+    <div class="kg-bar">
+      <nav class="kg-seg" aria-label="Game mode">
+        <button id="mode-daily" aria-pressed="true">Daily</button>
+        <button id="mode-practice" aria-pressed="false">Practice</button>
+        <button id="mode-archive" aria-pressed="false">Past days</button>
+      </nav>
+    </div>
+  </div>
 
-    <nav class="modes" aria-label="Game mode">
-      <button class="mode" id="mode-daily" aria-pressed="true">Daily</button>
-      <button class="mode" id="mode-practice" aria-pressed="false">Practice</button>
-      <button class="mode" id="mode-archive" aria-pressed="false">Past days</button>
-    </nav>
-
+  <div class="app">
     <main class="board-wrap">
       <div class="board" id="board" role="grid" aria-label="Guesses"></div>
     </main>
