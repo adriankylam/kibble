@@ -1,4 +1,4 @@
-/* Kibble 1.0.0: bits shared by the three games (Fetch, 2048, Sudoku).
+/* Kibble 1.1.0: bits shared by the games (Fetch, Letters, Sudoku, Nonograms, Mines, 2048).
  * Loaded as a classic script in each page's <head>, before the game's own
  * scripts, so a move from an old address finishes before a game reads storage.
  *
@@ -14,7 +14,12 @@
  * Once the old subdomains are switched to plain 301 redirects, step 1 stops
  * running and this is harmless.
  *
- * It also registers the offline service worker. No network requests of its own. */
+ * ?solo on any game's URL hides the site bar and the Kibble header (adds
+ * .kb-solo to <html> before first paint), for linking to just one game.
+ *
+ * It also scrolls the game switch so the current game shows on narrow
+ * screens, and registers the offline service worker. No network requests of
+ * its own. */
 (function () {
   'use strict';
   var HOME = 'https://kibble.adrianlam.com';
@@ -70,6 +75,13 @@
     } catch (e) { /* a broken link just imports nothing */ }
     history.replaceState(null, '', location.pathname + location.search + hash);
   }
+
+  if (/[?&]solo(=|&|$)/.test(location.search)) document.documentElement.classList.add('kb-solo');
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var sw = document.querySelector('.kb-switch'), cur = sw && sw.querySelector('[aria-current="page"]');
+    if (cur && sw.scrollWidth > sw.clientWidth) sw.scrollLeft = cur.offsetLeft - sw.offsetLeft - (sw.clientWidth - cur.offsetWidth) / 2;
+  });
 
   var secure = location.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].indexOf(location.hostname) >= 0;
   if (secure && 'serviceWorker' in navigator) {
