@@ -8,7 +8,7 @@ Plain HTML, CSS and JavaScript. There's no build step and nothing to install.
 
 - **Fetch** (`/`): guess the hidden five-letter word in six tries. One word a day for everyone, plus Practice and Past days, stats and streaks, share grid, hard mode and a high-contrast option. This was Five Letters, at wordle.adrianlam.com.
 - **Letters** (`/letters/`): make words from seven letters on a wheel, always using the middle one. A new wheel every day, plus practice wheels. Ranks go from Pup to Top dog. Word lists come from SCOWL (see `tools/README.md`).
-- **Nonograms** (`/nonograms/`): picture logic puzzles. 44 pictures from 5×5 up to 30×30, a hard daily grid (15×15 on weekdays, 20×20 at weekends) and random grids up to 25×25. Every grid has one solution reachable by logic, with no guessing; the hard ones need lookahead (trying a cell both ways). Big boards zoom and keep their numbers pinned on screen; there are hints and an optional "show mistakes straight away" mode.
+- **Nonograms** (`/nonograms/`): picture logic puzzles in themed chapters (Dog park, Snack time, In the garden, Under the sea, Around the house, On the move, Night sky, Into the wild, Play time, plus a warm-up and a chapter of big grids up to 30×30): over 150 pictures that show in colour once solved. Also a hard daily grid (15×15 on weekdays, 20×20 at weekends) and random grids up to 25×25. Every grid has one solution reachable by logic, with no guessing. Big boards zoom and keep their numbers pinned on screen; there are hints and an optional "show mistakes straight away" mode.
 - **Solitaire** (`/solitaire/`): card solitaire in three games, Klondike (turn 1 or 3), Spider (1, 2 or 4 suits) and FreeCell. Tap a card to send it to its best spot or drag it where you want; undo, hints, a Finish button once the rest plays itself, safe cards moved up automatically (optional), and wins, streaks and best times for each game.
 - **Mines** (`/minesweeper/`): minesweeper in three sizes. The first click always opens an area, and with *No guessing* (on by default) every board can be cleared by logic alone. Long-press or Flag mode flags on touch screens.
 - **2048** (`/2048/`): slide tiles, merge matching numbers and reach 2048. Was 2048.adrianlam.com (repo `2048`).
@@ -32,7 +32,7 @@ Then open http://localhost:8000. To run it the way Cloudflare does, use `npx wra
 | `public/2048/` | 2048 (`assets/<version>/`: rules in `game.js`, page code in `app.js`) |
 | `public/sudoku/` | Sudoku (`assets/<version>/`: boards in `boards.js`, page code in `app.js`) |
 | `public/letters/` | Letters (`letters.js` rules, `words.js` generated word lists and wheels, `app.js` page) |
-| `public/nonograms/` | Nonograms (`nonogram.js` rules and solvers, `puzzles.js` hand-drawn pack, `big.js` big pictures and hard grid pools from `tools/build-nonograms.mjs`, `app.js` page) |
+| `public/nonograms/` | Nonograms (`nonogram.js` rules and solvers, `puzzles.js` hand-drawn pack, `chapters.js` colour pictures from `tools/build-chapters.mjs`, `big.js` big pictures and hard grid pools from `tools/build-nonograms.mjs`, `app.js` page) |
 | `public/solitaire/` | Solitaire (`cards.js` rules for all three games, `app.js` table, taps and drags) |
 | `public/minesweeper/` | Mines (`mines.js` rules and no-guess solver, `app.js` page) |
 | `public/common/kibble.*` | The shared Kibble header (brand and game switch), `?solo` and service worker registration |

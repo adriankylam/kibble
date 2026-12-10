@@ -1,8 +1,8 @@
 // Run with: npm test
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const N = require('../public/nonograms/assets/1.0.0/nonogram.js');
-const pack = require('../public/nonograms/assets/1.0.0/puzzles.js');
+const N = require('../public/nonograms/assets/1.1.0/nonogram.js');
+const pack = require('../public/nonograms/assets/1.1.0/puzzles.js');
 
 test('clues are the runs of filled cells', () => {
   const p = N.parse(['##.#.', '.....', '#####']);
@@ -67,7 +67,7 @@ test('lookahead solves what line logic alone cannot, and rates it', () => {
   assert.equal(N.rate(heart.w, heart.h, N.clues(heart)), 'easy');
 });
 
-const big = require('../public/nonograms/assets/1.0.0/big.js');
+const big = require('../public/nonograms/assets/1.1.0/big.js');
 function unpack(b64, size) {
   const bytes = Buffer.from(b64, 'base64'), rows = [];
   for (let r = 0; r < size; r++) {
@@ -106,4 +106,29 @@ test('the hard pools hold hard grids with one logical answer', () => {
       assert.ok(['hard', 'expert'].includes(e.d));
     }
   }
+});
+
+const chapters = require('../public/nonograms/assets/1.1.0/chapters.js');
+const KEY = '123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+test('every colour chapter picture has one logical answer and a colour for each cell', () => {
+  const ids = new Set(pack.flatMap((g) => g.puzzles.map((p) => p.id)).concat(big.pictures.map((p) => p.id)));
+  let n = 0;
+  for (const ch of chapters) {
+    assert.ok(ch.id && ch.name && ch.puzzles.length >= 8, ch.id);
+    for (const pz of ch.puzzles) {
+      assert.ok(!ids.has(pz.id), `duplicate id ${pz.id}`);
+      ids.add(pz.id); n++;
+      assert.equal(pz.art.length, pz.h);
+      for (const row of pz.art) {
+        assert.equal(row.length, pz.w, pz.id);
+        for (const c of row) if (c !== '.') assert.ok(pz.palette[KEY.indexOf(c)], `${pz.id}: no colour for ${c}`);
+      }
+      const rows = pz.art.map((r) => r.replace(/[^.]/g, '#')), p = N.parse(rows);
+      const s = N.solve(p.w, p.h, N.clues(p));
+      assert.ok(s.solved, `${pz.id} can't be solved without guessing`);
+      assert.equal(s.grid.join(''), p.cells.join(''), pz.id);
+    }
+  }
+  assert.ok(n >= 100, `only ${n} colour pictures`);
 });

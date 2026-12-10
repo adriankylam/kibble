@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds public/nonograms/assets/1.0.0/big.js: the big pictures (20×20 to 30×30)
+// Builds public/nonograms/assets/1.1.0/big.js: the big pictures (20×20 to 30×30)
 // and pools of hard random grids for the daily and random puzzles.
 //
 //   node tools/build-nonograms.mjs            # pictures + pools
@@ -19,9 +19,9 @@ import os from 'node:os';
 
 const require = createRequire(import.meta.url);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const N = require(path.join(root, 'public/nonograms/assets/1.0.0/nonogram.js'));
+const N = require(path.join(root, 'public/nonograms/assets/1.1.0/nonogram.js'));
 const pictures = require(path.join(root, 'tools/pictures/pictures.js'));
-const OUT = path.join(root, 'public/nonograms/assets/1.0.0/big.js');
+const OUT = path.join(root, 'public/nonograms/assets/1.1.0/big.js');
 const picturesOnly = process.argv.includes('--pictures');
 
 const toRows = (cells, w, h) => Array.from({ length: h }, (_, r) => cells.slice(r * w, r * w + w).map(v => v ? '#' : '.').join(''));

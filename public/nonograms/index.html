@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Picture logic puzzles: fill the grid so each row and column matches its numbers. A hard daily puzzle, 44 pictures up to 30×30 and endless random grids.">
+  <meta name="description" content="Picture logic puzzles: fill the grid so each row and column matches its numbers. A hard daily puzzle, over 150 pictures in themed chapters and endless random grids.">
   <title>Kibble: Nonograms</title>
   <link rel="manifest" href="../manifest.v5.webmanifest">
   <link rel="icon" href="../icons/favicon.v3.ico" sizes="32x32">
@@ -14,7 +14,7 @@
   <script src="../common/kibble.1.2.0.js"></script>
   <link rel="stylesheet" href="../shared/mini.1.1.0.css">
   <script src="../shared/mini.1.1.0.js"></script>
-  <link rel="stylesheet" href="assets/1.0.0/style.css">
+  <link rel="stylesheet" href="assets/1.1.0/style.css">
   <link rel="stylesheet" href="../common/kibble.1.1.0.css">
 </head>
 <body>
@@ -60,14 +60,27 @@
           </span>
         </div>
       </div>
-      <div id="groups"></div>
+      <h2 class="ng-h2">Chapters</h2>
+      <div id="chapters" class="chapters"></div>
       <p class="ng-foot" id="list-stats"></p>
+    </section>
+
+    <!-- One chapter -->
+    <section id="chapter" class="ng-chapter" hidden aria-labelledby="chapter-title">
+      <div class="play-head">
+        <a class="back" href="#" aria-label="All chapters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Chapters</span></a>
+        <h1 id="chapter-title">Chapter</h1>
+        <span class="chapter-count" id="chapter-count"></span>
+      </div>
+      <p class="sub center" id="chapter-blurb"></p>
+      <div class="progress" aria-hidden="true"><span id="chapter-bar"></span></div>
+      <div id="chapter-tiles" class="tiles big"></div>
     </section>
 
     <!-- Playing -->
     <section id="play" class="ng-play" hidden aria-labelledby="play-title">
       <div class="play-head">
-        <a class="back" href="#" aria-label="All puzzles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Puzzles</span></a>
+        <a class="back" id="play-back" href="#" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span id="play-back-label">Puzzles</span></a>
         <h1 id="play-title">Puzzle</h1>
         <span class="timer" id="timer" aria-label="Time">0:00</span>
       </div>
@@ -81,7 +94,7 @@
         <p class="solved-title" id="solved-title"></p>
         <p class="solved-sub" id="solved-sub"></p>
         <div class="solved-actions">
-          <a class="btn" href="#">All puzzles</a>
+          <a class="btn" href="#" id="solved-back">All puzzles</a>
           <button class="btn primary" type="button" id="next">Next puzzle</button>
         </div>
       </div>
@@ -111,10 +124,11 @@
     </section>
   </main>
 
-  <script src="assets/1.0.0/nonogram.js"></script>
-  <script src="assets/1.0.0/puzzles.js"></script>
-  <script src="assets/1.0.0/big.js"></script>
-  <script src="assets/1.0.0/app.js"></script>
+  <script src="assets/1.1.0/nonogram.js"></script>
+  <script src="assets/1.1.0/puzzles.js"></script>
+  <script src="assets/1.1.0/big.js"></script>
+  <script src="assets/1.1.0/chapters.js"></script>
+  <script src="assets/1.1.0/app.js"></script>
   <script type="application/json" id="mini-help">{
     "groups": [
       ["Board", [
