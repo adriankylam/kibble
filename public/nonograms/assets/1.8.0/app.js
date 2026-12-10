@@ -28,6 +28,7 @@
   var DEFAULTS = {
     mistakes: prefs.assist ? 'show' : 'off', autoX: true, greyParts: true, highlight: true, lockLine: true,
     timer: true, fill: 'ink', lefty: false, sound: false, haptics: true,
+    hintBtn: true, helpText: true, bigClues: false,
   };
   var LIVES = 3;
   // The tutorial always flags mistakes and leaves crossing to the player.
@@ -842,6 +843,9 @@
     if (f && f !== 'ink') root.dataset.ngFill = f; else delete root.dataset.ngFill;
     timerEl.hidden = !opt('timer');
     $('#tools').classList.toggle('lefty', !!opt('lefty'));
+    $('#hint-btn').hidden = !opt('hintBtn');
+    $('#hint').classList.toggle('off', !opt('helpText'));
+    root.classList.toggle('ng-big', !!opt('bigClues'));
   }
 
   // Progress: totals, a calendar of daily puzzles, and each chapter.
