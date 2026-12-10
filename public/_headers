@@ -20,6 +20,8 @@
   Cache-Control: no-cache
 /solitaire/
   Cache-Control: no-cache
+/mahjong/
+  Cache-Control: no-cache
 /sw.js
   Cache-Control: no-cache
 
@@ -40,6 +42,8 @@
 /minesweeper/assets/*
   Cache-Control: public, max-age=31536000, immutable
 /solitaire/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/mahjong/assets/*
   Cache-Control: public, max-age=31536000, immutable
 /shared/*
   Cache-Control: public, max-age=31536000, immutable

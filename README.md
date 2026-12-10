@@ -8,6 +8,7 @@ Small games in one app, with a switch at the top to move between them. Live at *
 - **Nonograms** (`/nonograms/`): over 220 picture puzzles in themed chapters that show in colour once solved, a hard daily grid (15×15 on weekdays, 20×20 at weekends) and random grids up to 25×25. Every grid can be solved by logic alone.
 - **Mines** (`/minesweeper/`): minesweeper in three sizes, with a *No guessing* mode (on by default).
 - **Solitaire** (`/solitaire/`): Klondike, Spider and FreeCell, with undo, hints and stats for each.
+- **Mahjong** (`/mahjong/`): mahjong solitaire in eight layouts, from a quick 72-tile Pup to the classic 144-tile Turtle. Every deal can be cleared, and Shuffle keeps the tiles left clearable; undo, hints, zoom and best times for each layout.
 - **2048** (`/2048/`): slide and merge tiles to reach 2048.
 
 Add `?solo` to any game's address to show just the game, with no header (for example `/nonograms/?solo`). The whole app installs to the home screen as one app and works offline.
@@ -37,17 +38,17 @@ New games use the shared title row in `public/common/game-head.*.css`: title and
 
 **Changing a file.** CSS, JS, icons and the manifest have a version in their name or path (`app.v3.js`, `assets/1.1.0/`). Give a changed file the next version, update its references in the pages, `sw.js` and `_headers`, and bump `VERSION` in `sw.js`.
 
-**Saved games** stay under the keys each game always used: `fiveletters:*` (Fetch), `2048:*`, `sudoku`, `letters:*`, `nonograms:*`, `mines:*`, `solitaire:*`, and `mini:theme` for the theme.
+**Saved games** stay under the keys each game always used: `fiveletters:*` (Fetch), `2048:*`, `sudoku`, `letters:*`, `nonograms:*`, `mines:*`, `solitaire:*`, `mahjong:*`, and `mini:theme` for the theme.
 
 ## Tests
 
 ```sh
 npm test
 npm install --no-save playwright-core
-node .github/smoke.mjs public .github/smoke-extra.mjs ,letters/,sudoku/,nonograms/,minesweeper/,solitaire/,2048/
+node .github/smoke.mjs public .github/smoke-extra.mjs ,letters/,sudoku/,nonograms/,minesweeper/,solitaire/,mahjong/,2048/
 ```
 
-The smoke test opens every game in headless Chrome (desktop and phone, light and dark) and fails on any console error; `smoke-extra.mjs` checks the header, `?solo`, and plays a quick round of Mines, Nonograms, Letters and Solitaire by touch. Set `CHROME_PATH` if Chrome isn't in the usual place. GitHub Actions runs both on every push (`.github/workflows/test.yml`).
+The smoke test opens every game in headless Chrome (desktop and phone, light and dark) and fails on any console error; `smoke-extra.mjs` checks the header, `?solo`, and plays a quick round of Mines, Nonograms, Letters, Solitaire and Mahjong by touch. Set `CHROME_PATH` if Chrome isn't in the usual place. GitHub Actions runs both on every push (`.github/workflows/test.yml`).
 
 ## Deploy
 
@@ -59,4 +60,4 @@ The site bar, `?` shortcuts dialog, theme toggle and colours come from Adrian's 
 
 ## Credits and licence
 
-Fetch and the new games are MIT (`LICENSE`). 2048 and Sudoku keep the licences from their original repos, in `licenses/`, along with the SCOWL word list notice for Letters. The video game Nonogram chapters are our own art; the open source games that inspired them are credited in `licenses/nonogram-games.txt` (the Block world pictures are CC BY-SA 3.0).
+Fetch and the new games are MIT (`LICENSE`). 2048 and Sudoku keep the licences from their original repos, in `licenses/`, along with the SCOWL word list notice for Letters. The video game Nonogram chapters are our own art; the open source games that inspired them are credited in `licenses/nonogram-games.txt` (the Block world pictures are CC BY-SA 3.0). Mahjong's tile faces and layouts are our own; the game was inspired by [Mah](https://github.com/ffalt/mah) (MIT), with nothing copied.
