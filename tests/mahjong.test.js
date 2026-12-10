@@ -1,7 +1,7 @@
 // Run with: npm test
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const M = require('../public/mahjong/assets/1.0.1/mahjong.js');
+const M = require('../public/mahjong/assets/1.1.0/mahjong.js');
 
 test('layouts have an even number of tiles, no overlaps, and nothing floating', () => {
   for (const L of M.LAYOUTS) {
@@ -76,3 +76,70 @@ function replay(start, order) {
   for (const [a, b] of order) if (!M.remove(st, a, b)) return false;
   return M.won(st);
 }
+
+const Ls = require('../public/mahjong/assets/1.1.0/layouts.js');
+const D = require('../public/mahjong/assets/1.1.0/daily.js');
+
+test('built-in layouts come in groups and have unique ids', () => {
+  const ids = new Set();
+  for (const L of M.LAYOUTS) {
+    assert.ok(!ids.has(L.id), `duplicate ${L.id}`); ids.add(L.id);
+    assert.ok(Ls.CATS.includes(L.cat), `${L.id} has no group`);
+    assert.ok(M.positions(L.id).length >= 60, `${L.id} is too small`);
+  }
+  assert.ok(M.LAYOUTS.length >= 30);
+});
+
+test('generated layouts repeat for a seed, fit one set and can be cleared', () => {
+  for (const size of Ls.SIZES) {
+    for (let seed = 1; seed <= 25; seed++) {
+      const id = 'g' + seed + (size === 'medium' ? '' : '-' + size);
+      assert.deepEqual(Ls.parseGenerated(id), { seed, size });
+      const L = Ls.find(id);
+      assert.deepEqual(Ls.find(id).pos, L.pos);
+      const n = M.positions(id).length;
+      assert.ok(n % 2 === 0 && n <= 144 && n >= 20, `${id} has ${n} tiles`);
+      const st = M.deal(id, seed, true);
+      assert.ok(replay(st, st.order), `${id} could not be cleared`);
+    }
+  }
+  assert.ok(!Ls.find('g0'));
+});
+
+test('random fill uses whole pairs', () => {
+  const st = M.deal('turtle', 3, { fill: 'random' });
+  assert.equal(st.fill, 'random');
+  const counts = {};
+  st.faces.forEach((f) => { assert.ok(f >= 0 && f < 42); counts[M.group(f)] = (counts[M.group(f)] || 0) + 1; });
+  assert.ok(Object.values(counts).every((n) => n % 2 === 0));
+});
+
+test('daily challenge: same board all day, numbered, and scored', () => {
+  const day = D.forDay('2026-03-05');
+  assert.deepEqual(D.forDay('2026-03-05'), day);
+  assert.equal(D.dayNumber('2026-01-01'), 1);
+  assert.equal(day.number, D.dayNumber('2026-03-05'));
+  assert.notEqual(D.forDay('2026-03-06').seed, day.seed);
+  const types = new Set();
+  for (let i = 0; i < 14; i++) types.add(D.forDay(D.key(new Date(2026, 4, 1 + i))).challenge.id);
+  assert.equal(types.size, D.CHALLENGES.length, 'every challenge comes round within two weeks');
+  for (const c of D.CHALLENGES) {
+    let k = '2026-05-01', d = D.forDay(k), n = 0;
+    while (d.challenge.id !== c.id && n++ < 20) { k = D.key(new Date(new Date(k + 'T12:00').getTime() + 864e5)); d = D.forDay(k); }
+    const st = M.deal(d.layout, d.seed, true), run = D.start(d, st);
+    let t = 0;
+    for (const [a, b] of st.order) {
+      if (D.check(d, st, run)) break;
+      M.remove(st, a, b); t += 1000; D.matched(d, st, run, a, b, t);
+    }
+    assert.equal(D.check(d, st, run), 'won', `${c.id} should be won by clearing quickly`);
+    assert.ok(D.finalScore(d, run, t) > 0);
+  }
+});
+
+test('daily streaks count back from today', () => {
+  const r = { '2026-05-01': { won: true }, '2026-05-02': { won: true }, '2026-05-03': { won: false }, '2026-05-04': { won: true }, '2026-05-05': { won: true }, '2026-05-06': { won: true } };
+  assert.deepEqual(D.streaks(r, '2026-05-06'), { current: 3, best: 3 });
+  assert.deepEqual(D.streaks(r, '2026-05-07'), { current: 3, best: 3 });
+  assert.equal(D.streaks(r, '2026-05-09').current, 0);
+});
