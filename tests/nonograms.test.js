@@ -1,8 +1,8 @@
 // Run with: npm test
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const N = require('../public/nonograms/assets/1.3.0/nonogram.js');
-const pack = require('../public/nonograms/assets/1.3.0/puzzles.js');
+const N = require('../public/nonograms/assets/1.4.0/nonogram.js');
+const pack = require('../public/nonograms/assets/1.4.0/puzzles.js');
 
 test('clues are the runs of filled cells', () => {
   const p = N.parse(['##.#.', '.....', '#####']);
@@ -67,7 +67,7 @@ test('lookahead solves what line logic alone cannot, and rates it', () => {
   assert.equal(N.rate(heart.w, heart.h, N.clues(heart)), 'easy');
 });
 
-const big = require('../public/nonograms/assets/1.3.0/big.js');
+const big = require('../public/nonograms/assets/1.4.0/big.js');
 function unpack(b64, size) {
   const bytes = Buffer.from(b64, 'base64'), rows = [];
   for (let r = 0; r < size; r++) {
@@ -108,7 +108,7 @@ test('the hard pools hold hard grids with one logical answer', () => {
   }
 });
 
-const chapters = require('../public/nonograms/assets/1.3.0/chapters.js');
+const chapters = require('../public/nonograms/assets/1.4.0/chapters.js');
 const KEY = '123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 test('every colour chapter picture has one logical answer and a colour for each cell', () => {
@@ -131,4 +131,15 @@ test('every colour chapter picture has one logical answer and a colour for each 
     }
   }
   assert.ok(n >= 100, `only ${n} colour pictures`);
+});
+
+test('clue numbers grey once their run is closed off from either end', () => {
+  // 0 unknown, 1 filled, 2 crossed
+  assert.deepEqual(N.clueParts([1, 1, 2, 0, 0, 2, 1], [2, 1, 1]), [true, false, true]);
+  assert.deepEqual(N.clueParts([1, 1, 2, 0, 0, 0, 1], [2, 1, 1]), [true, false, false]); // the last 1 could still grow
+  assert.deepEqual(N.clueParts([1, 1, 0, 0, 0], [2, 1]), [false, false]); // the 2 isn't closed yet
+  assert.deepEqual(N.clueParts([2, 1, 1, 2, 0], [2, 1]), [true, false]);
+  assert.deepEqual(N.clueParts([1, 2, 1, 1, 0], [2, 1]), [false, false]); // a 1 where the 2 should be
+  assert.deepEqual(N.clueParts([1, 1, 2, 1, 2], [2, 1]), [true, true]);
+  assert.deepEqual(N.clueParts([0, 0, 0], []), []);
 });
