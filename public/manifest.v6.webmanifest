@@ -56,6 +56,10 @@
       "url": "/solitaire/"
     },
     {
+      "name": "Mahjong",
+      "url": "/mahjong/"
+    },
+    {
       "name": "2048",
       "url": "/2048/"
     }

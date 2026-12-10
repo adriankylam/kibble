@@ -6,9 +6,9 @@
 // go to the network first and fall back to the cache offline, so an update is
 // never hidden behind a stale copy. Bump VERSION whenever a file below changes.
 // Activating deletes every other cache on this origin.
-const VERSION = 'kibble-1.5.0'
+const VERSION = 'kibble-1.6.0'
 const FILES = [
-  '/', '/2048/', '/sudoku/', '/manifest.v5.webmanifest', '/favicon.ico',
+  '/', '/2048/', '/sudoku/', '/manifest.v6.webmanifest', '/favicon.ico',
   '/css/style.v4.css', '/js/app.v3.js', '/js/words.v1.js',
   '/2048/assets/1.1.0/style.css', '/2048/assets/1.1.0/game.js', '/2048/assets/1.1.0/app.js',
   '/sudoku/assets/1.1.0/style.css', '/sudoku/assets/1.1.0/boards.js', '/sudoku/assets/1.1.0/app.js',
@@ -16,13 +16,14 @@ const FILES = [
   '/nonograms/assets/1.2.0/style.css', '/nonograms/assets/1.2.0/nonogram.js', '/nonograms/assets/1.2.0/puzzles.js', '/nonograms/assets/1.2.0/big.js', '/nonograms/assets/1.2.0/chapters.js', '/nonograms/assets/1.2.0/app.js',
   '/minesweeper/assets/1.0.0/style.css', '/minesweeper/assets/1.0.0/mines.js', '/minesweeper/assets/1.0.0/app.js',
   '/solitaire/assets/1.0.0/style.css', '/solitaire/assets/1.0.0/cards.js', '/solitaire/assets/1.0.0/app.js',
+  '/mahjong/assets/1.0.0/style.css', '/mahjong/assets/1.0.0/tiles.js', '/mahjong/assets/1.0.0/mahjong.js', '/mahjong/assets/1.0.0/app.js',
   '/shared/mini.1.1.0.css', '/shared/mini.1.1.0.js', '/shared/mini-dog.1.1.0.webp',
   '/common/kibble.1.1.0.css', '/common/kibble.1.2.0.js',
   '/icons/icon.v3.svg', '/icons/favicon.v3.ico', '/icons/apple-touch-icon.v3.png',
   '/icons/icon-192.v3.png', '/icons/icon-512.v3.png', '/icons/maskable-512.v3.png',
 ]
-const VERSIONED = /^\/((css|js|shared|common|icons)\/|(2048|sudoku|letters|nonograms|minesweeper|solitaire)\/assets\/)/
-const PAGES = ['/letters/', '/sudoku/', '/nonograms/', '/minesweeper/', '/solitaire/', '/2048/']
+const VERSIONED = /^\/((css|js|shared|common|icons)\/|(2048|sudoku|letters|nonograms|minesweeper|solitaire|mahjong)\/assets\/)/
+const PAGES = ['/letters/', '/sudoku/', '/nonograms/', '/minesweeper/', '/solitaire/', '/mahjong/', '/2048/']
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()))

@@ -29,4 +29,4 @@ jobs:
       - name: Smoke test in Chrome
         run: |
           npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.65
-          node .github/smoke.mjs public .github/smoke-extra.mjs ,letters/,sudoku/,nonograms/,minesweeper/,solitaire/,2048/
+          node .github/smoke.mjs public .github/smoke-extra.mjs ,letters/,sudoku/,nonograms/,minesweeper/,solitaire/,mahjong/,2048/

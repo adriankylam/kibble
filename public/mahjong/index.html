@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Mahjong solitaire: match pairs of free tiles to clear the board. Eight layouts, every deal can be cleared, with undo, hints and shuffles.">
+  <title>Kibble: Mahjong</title>
+  <link rel="manifest" href="../manifest.v6.webmanifest">
+  <link rel="icon" href="../icons/favicon.v3.ico" sizes="32x32">
+  <link rel="icon" href="../icons/icon.v3.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.v3.png">
+  <script src="../common/kibble.1.2.0.js"></script>
+  <link rel="stylesheet" href="../shared/mini.1.1.0.css">
+  <script src="../shared/mini.1.1.0.js"></script>
+  <link rel="stylesheet" href="assets/1.0.0/style.css">
+  <link rel="stylesheet" href="../common/kibble.1.1.0.css">
+</head>
+<body>
+  <div class="mini-bar">
+    <nav class="mini-crumbs" aria-label="Site">
+      <a class="mini-home" href="https://adrianlam.com/"><span class="mini-mark" aria-hidden="true"></span>adrianlam.com</a>
+      <span class="mini-sep" aria-hidden="true">/</span>
+      <span class="mini-app">Kibble</span>
+    </nav>
+    <div class="mini-tools">
+      <button class="mini-keys" type="button" data-mini-help aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
+      <button class="mini-theme" type="button" data-mini-theme data-mode="system" aria-label="Theme: System" title="Theme">
+        <svg data-icon="system" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path class="mini-fill" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg>
+        <svg data-icon="light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+        <svg data-icon="dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+        <span class="mini-theme-label">System</span>
+      </button>
+    </div>
+  </div>
+
+  <header class="kb-head">
+    <a class="kb-brand" href="/"><img src="/icons/icon.v3.svg" alt="" width="28" height="28"><span>Kibble</span></a>
+    <nav class="kb-switch" aria-label="Games"><a href="/">Fetch</a><a href="/letters/">Letters</a><a href="/sudoku/">Sudoku</a><a href="/nonograms/">Nonograms</a><a href="/minesweeper/">Mines</a><a href="/solitaire/">Solitaire</a><a href="/mahjong/" aria-current="page">Mahjong</a><a href="/2048/">2048</a></nav>
+  </header>
+
+  <main class="mj">
+    <div class="mj-head">
+      <h1>Mahjong</h1>
+      <select class="btn" id="layout" aria-label="Layout" title="Layout (L)"></select>
+    </div>
+
+    <div class="bar">
+      <button class="btn primary" type="button" id="new" title="New game (N)">New game</button>
+      <button class="btn" type="button" id="undo" title="Undo (Z)" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Undo</span></button>
+      <button class="btn" type="button" id="hint" title="Hint (H)" aria-label="Hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span>Hint</span></button>
+      <button class="btn" type="button" id="shuffle" title="Shuffle the tiles left (S)" aria-label="Shuffle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg><span>Shuffle</span></button>
+      <button class="btn" type="button" id="zoom" title="Zoom (+ and -)" aria-label="Zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21M11 8v6M8 11h6"/></svg><span id="zoom-label">Zoom</span></button>
+      <span class="grow"></span>
+      <span class="stat"><span id="pairs-wrap"><b id="pairs">0</b> pairs open · </span><b id="left">0</b> left · <b id="time">0:00</b></span>
+    </div>
+
+    <div class="felt" id="felt">
+      <div id="board" class="board" aria-label="Mahjong tiles"></div>
+    </div>
+
+    <div class="won" id="stuck" hidden>
+      <h2>No pairs left to take</h2>
+      <p>Shuffle the tiles that are left (every shuffle can still be cleared), or undo a few moves.</p>
+      <button class="btn primary" type="button" id="stuck-shuffle">Shuffle</button>
+      <button class="btn" type="button" id="stuck-undo">Undo</button>
+    </div>
+
+    <div class="won" id="won" hidden>
+      <h2 id="won-title">Cleared!</h2>
+      <p id="won-sub"></p>
+      <button class="btn primary" type="button" id="again">Play again</button>
+    </div>
+
+    <div class="foot">
+      <label><input type="checkbox" id="dim"> Shade tiles that can't move</label>
+      <span><span id="record"></span> <button class="btn" type="button" id="restart" title="Start this board again">Restart board</button></span>
+    </div>
+  </main>
+
+  <script src="assets/1.0.0/tiles.js"></script>
+  <script src="assets/1.0.0/mahjong.js"></script>
+  <script src="assets/1.0.0/app.js"></script>
+  <script type="application/json" id="mini-help">{
+    "groups": [
+      ["Play", [
+        ["Tap or click", "Pick a free tile, then its match"],
+        ["Esc", "Put the picked tile back"],
+        ["S", "Shuffle the tiles left"]
+      ]],
+      ["Game", [
+        ["Z", "Undo"],
+        ["H", "Hint"],
+        ["N", "New game"],
+        ["L", "Next layout"],
+        ["+ -", "Zoom in and out"]
+      ]]
+    ],
+    "source": "https://github.com/adriankylam/kibble"
+  }</script>
+</body>
+</html>
