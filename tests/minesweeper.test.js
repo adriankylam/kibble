@@ -1,7 +1,7 @@
 // Run with: npm test
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const Mines = require('../public/minesweeper/assets/1.0.0/mines.js');
+const Mines = require('../public/minesweeper/assets/1.1.0/mines.js');
 
 const fromRows = (rows) => {
   const b = Mines.create(rows.length, rows[0].length, 0);
