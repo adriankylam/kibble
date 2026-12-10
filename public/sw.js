@@ -17,7 +17,7 @@ const FILES = [
   '/minesweeper/assets/1.1.0/style.css', '/minesweeper/assets/1.1.0/mines.js', '/minesweeper/assets/1.1.0/app.js',
   '/solitaire/assets/1.1.0/style.css', '/solitaire/assets/1.1.0/cards.js', '/solitaire/assets/1.1.0/app.js',
   '/mahjong/assets/1.0.0/style.css', '/mahjong/assets/1.0.0/tiles.js', '/mahjong/assets/1.0.0/mahjong.js', '/mahjong/assets/1.0.0/app.js',
-  '/shared/mini.1.1.0.css', '/shared/mini.1.1.0.js', '/shared/mini-dog.1.1.0.webp',
+  '/shared/mini.1.1.0.css', '/shared/mini.1.2.0.js', '/shared/mini-dog.1.1.0.webp',
   '/common/kibble.1.1.0.css', '/common/kibble.1.2.0.js', '/common/game-head.1.0.0.css',
   '/icons/icon.v4.svg', '/icons/favicon.v4.ico', '/icons/apple-touch-icon.v4.png',
   '/icons/icon-192.v4.png', '/icons/icon-512.v4.png', '/icons/maskable-512.v4.png',
