@@ -6,14 +6,14 @@
 // go to the network first and fall back to the cache offline, so an update is
 // never hidden behind a stale copy. Bump VERSION whenever a file below changes.
 // Activating deletes every other cache on this origin.
-const VERSION = 'kibble-1.3.0'
+const VERSION = 'kibble-1.4.0'
 const FILES = [
   '/', '/2048/', '/sudoku/', '/manifest.v5.webmanifest', '/favicon.ico',
   '/css/style.v4.css', '/js/app.v3.js', '/js/words.v1.js',
   '/2048/assets/1.1.0/style.css', '/2048/assets/1.1.0/game.js', '/2048/assets/1.1.0/app.js',
   '/sudoku/assets/1.1.0/style.css', '/sudoku/assets/1.1.0/boards.js', '/sudoku/assets/1.1.0/app.js',
   '/letters/assets/1.0.0/style.css', '/letters/assets/1.0.0/words.js', '/letters/assets/1.0.0/letters.js', '/letters/assets/1.0.0/app.js',
-  '/nonograms/assets/1.0.0/style.css', '/nonograms/assets/1.0.0/nonogram.js', '/nonograms/assets/1.0.0/puzzles.js', '/nonograms/assets/1.0.0/big.js', '/nonograms/assets/1.0.0/app.js',
+  '/nonograms/assets/1.1.0/style.css', '/nonograms/assets/1.1.0/nonogram.js', '/nonograms/assets/1.1.0/puzzles.js', '/nonograms/assets/1.1.0/big.js', '/nonograms/assets/1.1.0/chapters.js', '/nonograms/assets/1.1.0/app.js',
   '/minesweeper/assets/1.0.0/style.css', '/minesweeper/assets/1.0.0/mines.js', '/minesweeper/assets/1.0.0/app.js',
   '/solitaire/assets/1.0.0/style.css', '/solitaire/assets/1.0.0/cards.js', '/solitaire/assets/1.0.0/app.js',
   '/shared/mini.1.1.0.css', '/shared/mini.1.1.0.js', '/shared/mini-dog.1.1.0.webp',

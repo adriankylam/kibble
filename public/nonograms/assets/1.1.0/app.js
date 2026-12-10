@@ -6,7 +6,7 @@
   var PROGRESS = 'nonograms:progress', SOLVED = 'nonograms:solved', DAILY = 'nonograms:daily', PREFS = 'nonograms:prefs';
   var EPOCH = new Date(2026, 0, 1); // Daily #1, same start as Fetch
   var $ = function (s) { return document.querySelector(s); };
-  var listEl = $('#list'), playEl = $('#play'), boardEl = $('#board'), timerEl = $('#timer');
+  var listEl = $('#list'), playEl = $('#play'), chapterEl = $('#chapter'), boardEl = $('#board'), timerEl = $('#timer');
 
   var store = (function () {
     try { localStorage.setItem('nonograms:test', '1'); localStorage.removeItem('nonograms:test'); return localStorage; }
@@ -20,17 +20,43 @@
 
   var progress = read(PROGRESS, {}), solvedTimes = read(SOLVED, {}), daily = read(DAILY, {}), prefs = read(PREFS, {});
 
-  // The hand-drawn pack, then the big pictures from big.js grouped by size.
+  // Chapters: the first hand-drawn pack, the colour chapters from
+  // chapters.js, then the big pictures from big.js. Every puzzle becomes
+  // { id, name, rows ('#'/'.'), colors (a colour per cell, or one colour) }.
   var BIG = typeof NonogramBig !== 'undefined' ? NonogramBig : { pictures: [], pools: {} };
-  var GROUPS = NonogramPack.slice();
-  [[20, 'Big'], [25, 'Bigger'], [30, 'Biggest']].forEach(function (g) {
-    var ps = BIG.pictures.filter(function (p) { return p.size === g[0]; });
-    if (ps.length) GROUPS.push({ group: g[1], size: g[0] + '×' + g[0], puzzles: ps });
+  var COLOR_CHAPTERS = typeof NonogramChapters !== 'undefined' ? NonogramChapters : [];
+  var KEY = '123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  // One colour for each single-colour picture, shown once it's solved.
+  var MONO = {
+    's-heart': '#e04b3c', 's-paw': '#9a6334', 's-bell': '#d9a521', 's-tree': '#45a84f', 's-smile': '#e0a321', 's-note': '#8d5bd1',
+    's-arrow': '#3b7dd8', 's-house': '#c4651d', 'm-pup': '#9a6334', 'm-fish': '#f39a2b', 'm-ghost': '#8d5bd1', 'm-sail': '#3b7dd8',
+    'm-mushroom': '#e04b3c', 'm-apple': '#e04b3c', 'm-star': '#d9a521', 'm-coffee': '#5b3a1e', 'm-tree': '#2a6e3a', 'm-umbrella': '#f28cb1',
+    'm-rocket': '#3b7dd8', 'm-cat': '#5a6069', 'l-cactus': '#45a84f', 'l-bowl': '#c4651d', 'l-lighthouse': '#a8322a', 'l-owl': '#9a6334',
+    'l-teapot': '#3b7dd8', 'l-whale': '#24427a', 'x-dog': '#5a6069', 'x-teacup': '#e04b3c', 'x-butterfly': '#8d5bd1', 'x-anchor': '#24427a',
+    'x-crown': '#d9a521', 'x-snail': '#c4651d', 'x-penguin': '#2b2d31', 'x-cat': '#5a6069', 'x-key': '#d9a521', 'x-guitar': '#9a6334',
+    'x-elephant': '#5a6069', 'x-castle': '#8d5bd1', 'x-tortoise': '#2a6e3a', 'x-ship': '#5b3a1e', 'x-balloon': '#e04b3c', 'x-rabbit': '#9a6334',
+    'x-lighthouse': '#a8322a', 'x-bicycle': '#3b7dd8',
+  };
+  var CHAPTERS = [];
+  CHAPTERS.push({ id: 'warmup', name: 'Warm-up', blurb: 'Small grids to learn the ropes', puzzles: NonogramPack[0].puzzles.concat(NonogramPack[1].puzzles) });
+  COLOR_CHAPTERS.forEach(function (ch) {
+    CHAPTERS.push({ id: ch.id, name: ch.name, blurb: ch.blurb, puzzles: ch.puzzles.map(function (p) {
+      var colors = [];
+      p.art.forEach(function (row) { for (var i = 0; i < row.length; i++) colors.push(row[i] === '.' ? null : p.palette[KEY.indexOf(row[i])]); });
+      return { id: p.id, name: p.name, level: p.level, rows: p.art.map(function (r) { return r.replace(/[^.]/g, '#'); }), colors: colors };
+    }) });
   });
-  var PACK = [];
-  GROUPS.forEach(function (g) { g.puzzles.forEach(function (p) { PACK.push(Object.assign({ group: g.group }, p)); }); });
-  var byId = {};
-  PACK.forEach(function (p) { byId[p.id] = p; });
+  CHAPTERS.push({ id: 'large', name: 'Bigger and bolder', blurb: '15×15 up to 30×30', puzzles: NonogramPack[2].puzzles.concat(BIG.pictures) });
+  var PACK = [], byId = {}, chapterOf = {};
+  CHAPTERS.forEach(function (ch) {
+    ch.puzzles = ch.puzzles.map(function (p) {
+      var pz = Object.assign({ chapter: ch.id }, p);
+      if (!pz.colors) pz.colors = MONO[pz.id] || null;
+      PACK.push(pz); byId[pz.id] = pz;
+      return pz;
+    });
+    chapterOf[ch.id] = ch;
+  });
 
   /* ---------- Days and generated puzzles ---------- */
 
@@ -95,7 +121,11 @@
     if (saved && saved.b) saved.b.forEach(function (i) { cur.bad[i] = 1; });
     cursor = 0;
     var t = $('#toast'); if (t) t.classList.remove('show');
-    listEl.hidden = true; playEl.hidden = false;
+    listEl.hidden = true; chapterEl.hidden = true; playEl.hidden = false;
+    var back = pz.chapter ? '#c/' + pz.chapter : '#';
+    $('#play-back').setAttribute('href', back); $('#solved-back').setAttribute('href', back);
+    $('#play-back-label').textContent = pz.chapter ? chapterOf[pz.chapter].name : 'Puzzles';
+    $('#solved-back').textContent = pz.chapter ? 'Back to ' + chapterOf[pz.chapter].name : 'All puzzles';
     build(); render();
     if (!cur.done) startClock();
     showSolved(cur.done);
@@ -106,8 +136,30 @@
   function close() {
     if (cur) { stopClock(); saveProgress(); }
     cur = null;
-    playEl.hidden = true; listEl.hidden = false;
+    playEl.hidden = true; chapterEl.hidden = true; listEl.hidden = false;
     renderList();
+  }
+
+  function openChapter(ch) {
+    if (cur) { stopClock(); saveProgress(); }
+    cur = null;
+    playEl.hidden = true; listEl.hidden = true; chapterEl.hidden = false;
+    var done = 0, html = '';
+    ch.puzzles.forEach(function (p, k) {
+      var s = solvedTimes[p.id], pr = progress[p.id], w = p.rows[0].length, h = p.rows.length;
+      if (s) done++;
+      var inner = s ? thumb(p.rows, null, true, p) : pr && /1/.test(pr.g) ? thumb(p.rows, pr.g, false) : '<span class="q">' + (k + 1) + '</span>';
+      var label = s ? p.name + ', solved in ' + fmt(s) : ch.name + ' ' + (k + 1) + ', ' + w + ' by ' + h + (pr ? ', in progress' : '');
+      html += '<a class="tile' + (s ? ' is-done' : pr ? ' is-started' : '') + '" href="#p/' + p.id + '" aria-label="' + label + '">' +
+        '<span class="thumb">' + inner + '</span><span class="name">' + (s ? p.name : w + '×' + h) + '</span>' +
+        (s ? '<span class="time">' + fmt(s) + '</span>' : '') + '</a>';
+    });
+    $('#chapter-title').textContent = ch.name;
+    $('#chapter-blurb').textContent = ch.blurb;
+    $('#chapter-count').textContent = done + ' / ' + ch.puzzles.length;
+    $('#chapter-bar').style.width = Math.round(done / ch.puzzles.length * 100) + '%';
+    $('#chapter-tiles').innerHTML = html;
+    scrollTo(0, 0);
   }
 
   function saveProgress() {
@@ -240,8 +292,8 @@
     var pz = cur.pz;
     if (pz.daily) return pz.name;
     if (pz.random) return pz.name;
-    var n = PACK.indexOf(pz) + 1;
-    return cur.done ? pz.name : 'Puzzle ' + n;
+    var ch = chapterOf[pz.chapter], n = ch.puzzles.indexOf(pz) + 1;
+    return cur.done ? pz.name : ch.name + ' ' + n;
   }
 
   function render() {
@@ -250,7 +302,7 @@
       var cls = 'cell' + (g[i] === 1 ? ' on' : g[i] === 2 ? ' x' : '') + (g[i] && cur.bad[i] ? ' bad' : '');
       if ((i % w) % 5 === 4 && i % w < w - 1) cls += ' vr';
       if (((i / w) | 0) % 5 === 4 && ((i / w) | 0) < h - 1) cls += ' hr';
-      if (i === cursor) cls += ' cursor';
+      if (i === cursor && !cur.done) cls += ' cursor';
       if (cells[i].className !== cls && !cells[i].classList.contains('flash')) cells[i].className = cls;
       cells[i].setAttribute('aria-label', 'Row ' + ((i / w | 0) + 1) + ', column ' + (i % w + 1) + ': ' + (g[i] === 1 ? 'filled' : g[i] === 2 ? 'crossed' : 'empty'));
     }
@@ -261,11 +313,21 @@
     colClueEls.forEach(function (el, k) { el.classList.toggle('hot', k === cc); });
     boardEl.setAttribute('aria-activedescendant', 'g' + cursor);
     boardEl.classList.toggle('done', cur.done);
+    paint();
     timerEl.textContent = fmt(elapsed());
     $('#play-sub').textContent = subline();
     $('#undo').disabled = !cur.undo.length || cur.done;
     $('#redo').disabled = !cur.redo.length || cur.done;
     document.querySelectorAll('[data-tool]').forEach(function (b) { b.setAttribute('aria-checked', String(+b.dataset.tool === tool)); });
+  }
+
+  // A solved picture shows in its colours.
+  function colorOf(pz, i) { return !pz.colors ? null : typeof pz.colors === 'string' ? pz.colors : pz.colors[i]; }
+  function paint() {
+    for (var i = 0; i < cells.length; i++) {
+      var c = cur.done && cur.sol[i] ? colorOf(cur.pz, i) : null;
+      if (c) cells[i].style.setProperty('--c', c); else cells[i].style.removeProperty('--c');
+    }
   }
 
   /* ---------- Changes, undo and winning ---------- */
@@ -339,7 +401,7 @@
     $('#hint').hidden = on;
     if (!on) return;
     var pz = cur.pz, t = solvedTimes[pz.id];
-    $('#solved-title').textContent = pz.daily ? 'Daily #' + pz.daily + ' solved' : pz.random ? 'Solved' : 'It’s ' + article(pz.name) + '!';
+    $('#solved-title').textContent = pz.daily ? 'Daily #' + pz.daily + ' solved' : pz.random ? 'Solved' : pz.name;
     var sub = 'Time ' + fmt(cur.elapsed || t || 0);
     if (cur.mistakes) sub += ' · ' + cur.mistakes + ' mistake' + (cur.mistakes > 1 ? 's' : '');
     if (cur.hints) sub += ' · ' + cur.hints + ' hint' + (cur.hints > 1 ? 's' : '');
@@ -347,17 +409,16 @@
     if (pz.daily && daily.streak && daily.last === dayNumber(new Date())) sub += ' · ' + daily.streak + '-day streak';
     $('#solved-sub').textContent = sub;
     var next = nextPuzzle();
-    $('#next').textContent = pz.random ? 'Another one' : next ? 'Next puzzle' : 'All puzzles';
+    $('#next').textContent = pz.random ? 'Another one' : next ? 'Next picture' : 'All chapters';
   }
-  function article(name) {
-    if (/^(Pine|Kibble)/.test(name)) return 'a ' + name.toLowerCase();
-    return (/^[AEIOU]/.test(name) ? 'an ' : 'a ') + name.toLowerCase();
-  }
+  // Next unsolved picture in the same chapter, then in the chapters after it.
   function nextPuzzle() {
-    if (cur.pz.random) return null;
-    var start = cur.pz.daily ? -1 : PACK.indexOf(cur.pz);
-    for (var k = start + 1; k < PACK.length; k++) if (!solvedTimes[PACK[k].id]) return PACK[k];
-    for (k = 0; k < PACK.length; k++) if (!solvedTimes[PACK[k].id]) return PACK[k];
+    if (cur.pz.random || cur.pz.daily) return null;
+    var list = chapterOf[cur.pz.chapter].puzzles, start = list.indexOf(cur.pz), k;
+    for (k = start + 1; k < list.length; k++) if (!solvedTimes[list[k].id]) return list[k];
+    for (k = 0; k < start; k++) if (!solvedTimes[list[k].id]) return list[k];
+    var at = PACK.indexOf(cur.pz);
+    for (k = at + 1; k < PACK.length; k++) if (!solvedTimes[PACK[k].id]) return PACK[k];
     return null;
   }
 
@@ -512,7 +573,7 @@
     else if (!mod && k === 'h' && !cur.done) hint();
     else if (!mod && (k === '+' || k === '=')) zoomBy(1.25);
     else if (!mod && (k === '-' || k === '_')) zoomBy(0.8);
-    else if (k === 'escape') { location.hash = ''; }
+    else if (k === 'escape') { location.hash = cur.pz.chapter ? 'c/' + cur.pz.chapter : ''; }
     else return;
     e.preventDefault();
   });
@@ -547,11 +608,13 @@
 
   /* ---------- Puzzle list ---------- */
 
-  function thumb(rows, grid, solved) {
+  function thumb(rows, grid, solved, pz) {
     var h = rows.length, w = rows[0].length, rects = '';
     for (var r = 0; r < h; r++) for (var c = 0; c < w; c++) {
       var on = solved ? rows[r][c] === '#' : grid && grid[r * w + c] === '1';
-      if (on) rects += '<rect x="' + c + '" y="' + r + '" width="1.02" height="1.02"/>';
+      if (!on) continue;
+      var col = solved && pz ? colorOf(pz, r * w + c) : null;
+      rects += '<rect x="' + c + '" y="' + r + '" width="1.04" height="1.04"' + (col ? ' fill="' + col + '"' : '') + '/>';
     }
     return '<svg viewBox="0 0 ' + w + ' ' + h + '" class="' + (solved ? 'solved' : 'partial') + '">' + rects + '</svg>';
   }
@@ -565,20 +628,20 @@
     $('#daily-card').classList.toggle('is-done', !!dSolved);
 
     var html = '', solvedCount = 0;
-    GROUPS.forEach(function (g) {
-      var done = g.puzzles.filter(function (p) { return solvedTimes[p.id]; }).length;
+    CHAPTERS.forEach(function (ch) {
+      var done = ch.puzzles.filter(function (p) { return solvedTimes[p.id]; }).length;
       solvedCount += done;
-      html += '<section class="group"><h2>' + g.group + ' <small>' + g.size + ' · ' + done + ' of ' + g.puzzles.length + '</small></h2><div class="tiles">';
-      g.puzzles.forEach(function (p) {
-        var n = PACK.indexOf(byId[p.id]) + 1, s = solvedTimes[p.id], pr = progress[p.id];
-        var inner = s ? thumb(p.rows, null, true) : pr && /1/.test(pr.g) ? thumb(p.rows, pr.g, false) : '<span class="q">?</span>';
-        var label = s ? p.name + ', solved in ' + fmt(s) : 'Puzzle ' + n + (pr ? ', in progress' : '');
-        html += '<a class="tile' + (s ? ' is-done' : pr ? ' is-started' : '') + '" href="#p/' + p.id + '" aria-label="' + label + '">' +
-          '<span class="thumb">' + inner + '</span><span class="name">' + (s ? p.name : '#' + n) + '</span></a>';
-      });
-      html += '</div></section>';
+      // A mosaic of the first few pictures: solved ones in colour.
+      var mosaic = ch.puzzles.slice(0, 6).map(function (p) {
+        return '<span class="m' + (solvedTimes[p.id] ? ' on' : '') + '">' + (solvedTimes[p.id] ? thumb(p.rows, null, true, p) : '') + '</span>';
+      }).join('');
+      html += '<a class="chapter-card' + (done === ch.puzzles.length ? ' is-done' : '') + '" href="#c/' + ch.id + '">' +
+        '<span class="mosaic">' + mosaic + '</span>' +
+        '<span class="cc-text"><b>' + ch.name + '</b><small>' + ch.blurb + '</small></span>' +
+        '<span class="cc-count">' + done + ' / ' + ch.puzzles.length + '</span>' +
+        '<span class="progress"><span style="width:' + Math.round(done / ch.puzzles.length * 100) + '%"></span></span></a>';
     });
-    $('#groups').innerHTML = html;
+    $('#chapters').innerHTML = html;
     $('#list-stats').textContent = solvedCount + ' of ' + PACK.length + ' pictures solved' + (daily.count ? ' · ' + daily.count + ' daily puzzle' + (daily.count > 1 ? 's' : '') : '') + (daily.best > 1 ? ' · best streak ' + daily.best + ' days' : '');
   }
 
@@ -588,6 +651,7 @@
     var h = decodeURIComponent(location.hash.slice(1)), m;
     if (cur) { stopClock(); saveProgress(); }
     if ((m = /^p\/(.+)$/.exec(h)) && byId[m[1]]) return open(byId[m[1]]);
+    if ((m = /^c\/(.+)$/.exec(h)) && chapterOf[m[1]]) return openChapter(chapterOf[m[1]]);
     if (h === 'daily') return open(dailyPuzzle(new Date()));
     if ((m = /^daily\/(\d{4})-(\d{2})-(\d{2})$/.exec(h))) {
       var d = new Date(+m[1], +m[2] - 1, +m[3]);
@@ -630,6 +694,7 @@
       apply(ch); return last;
     },
     dailyPuzzle: dailyPuzzle,
+    chapters: CHAPTERS,
     randomPuzzle: randomPuzzle,
     hint: hint,
     zoomBy: zoomBy,

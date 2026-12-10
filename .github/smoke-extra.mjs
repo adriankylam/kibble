@@ -40,12 +40,14 @@ async function playGame(page, pagePath, fail) {
     if (st.status !== 'playing' || st.open < 2) fail(`first tap in Mines should open an area (${JSON.stringify(st)})`);
   }
   if (pagePath === 'nonograms/') {
-    await page.locator('.tile', { hasText: '#1' }).first().tap();
+    await page.locator('.chapter-card').first().tap();
+    await page.waitForSelector('#chapter:not([hidden])');
+    await page.locator('#chapter-tiles .tile').first().tap();
     await page.waitForSelector('#play:not([hidden])');
     const last = await page.evaluate(() => window.__nonograms.solveAllButOne());
     await page.locator('#g' + last).tap();
     if (await page.locator('#solved').isHidden()) fail('a solved nonogram did not show as solved');
-    if (!(await page.locator('#solved-title').textContent()).includes('heart')) fail('the first picture should be a heart');
+    if (!(await page.locator('#solved-title').textContent()).toLowerCase().includes('heart')) fail('the first picture should be a heart');
     // A zoomed-in 30×30 picture on a phone scrolls, with the column numbers pinned on top.
     await page.evaluate(() => { location.hash = 'p/x-bicycle'; });
     await page.waitForFunction(() => window.__nonograms.current && window.__nonograms.current.w === 30);
