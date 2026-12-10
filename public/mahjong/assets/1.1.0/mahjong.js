@@ -39,70 +39,20 @@
     return SEASONS[f - 38] + ' (season)';
   }
 
-  /* ---------- Layouts ----------
-   * Each layout is a list of rows: [level, y, first x, tiles in the row], in
-   * whole tiles (halves allowed). All our own; Turtle is the traditional
-   * starting layout of mahjong solitaire. */
+  /* ---------- Layouts (layouts.js) ---------- */
 
-  var LAYOUTS = [
-    { id: 'turtle', name: 'Turtle', rows: [
-      [0, 0, 1, 12], [0, 1, 3, 8], [0, 2, 2, 10], [0, 3, 1, 12], [0, 4, 1, 12], [0, 5, 2, 10], [0, 6, 3, 8], [0, 7, 1, 12],
-      [0, 3.5, 0, 1], [0, 3.5, 13, 2],
-      [1, 1, 4, 6], [1, 2, 4, 6], [1, 3, 4, 6], [1, 4, 4, 6], [1, 5, 4, 6], [1, 6, 4, 6],
-      [2, 2, 5, 4], [2, 3, 5, 4], [2, 4, 5, 4], [2, 5, 5, 4],
-      [3, 3, 6, 2], [3, 4, 6, 2],
-      [4, 3.5, 6.5, 1]] },
-    { id: 'pyramid', name: 'Pyramid', rows: square(8) },
-    { id: 'pup', name: 'Pup (quick)', rows: [
-      [0, 0, 0, 8], [0, 1, 0, 8], [0, 2, 0, 8], [0, 3, 0, 8], [0, 4, 0, 8], [0, 5, 0, 8],
-      [1, 1, 1, 6], [1, 2, 1, 6], [1, 3, 1, 6], [1, 4, 1, 6]] },
-    { id: 'bone', name: 'Bone', rows: [
-      [0, 0, 0, 2], [0, 0, 10, 2], [0, 1, 0, 2], [0, 1, 10, 2],
-      [0, 2, 0, 12], [0, 3, 0, 12],
-      [0, 4, 0, 2], [0, 4, 10, 2], [0, 5, 0, 2], [0, 5, 10, 2],
-      [1, 0.5, 0.5, 1], [1, 0.5, 10.5, 1], [1, 4.5, 0.5, 1], [1, 4.5, 10.5, 1],
-      [1, 2, 1, 10], [1, 3, 1, 10],
-      [2, 2.5, 2, 8], [3, 2.5, 3, 6]] },
-    { id: 'paw', name: 'Paw', rows: [
-      [0, 2, 0, 2], [0, 3, 0, 2], [0, 0, 2.5, 2], [0, 1, 2.5, 2], [0, 0, 5.5, 2], [0, 1, 5.5, 2], [0, 2, 8, 2], [0, 3, 8, 2],
-      [1, 2.5, 0.5, 1], [1, 0.5, 3, 1], [1, 0.5, 6, 1], [1, 2.5, 8.5, 1],
-      [0, 4.5, 2, 6], [0, 5.5, 1, 8], [0, 6.5, 1, 8], [0, 7.5, 2, 6],
-      [1, 5, 2, 6], [1, 6, 2, 6], [1, 7, 2, 6],
-      [2, 5.5, 3, 4], [2, 6.5, 3, 4], [3, 6, 4, 2]] },
-    { id: 'doghouse', name: 'Doghouse', rows: [
-      [0, 0, 4, 2], [0, 1, 3, 4], [0, 2, 1, 8],
-      [0, 3, 0, 10], [0, 4, 0, 10], [0, 5, 0, 10], [0, 6, 0, 4], [0, 6, 6, 4], [0, 7, 0, 4], [0, 7, 6, 4],
-      [1, 1.5, 3, 4], [1, 3, 1, 8], [1, 4, 1, 8], [1, 5, 1, 8],
-      [2, 3.5, 2, 6], [2, 4.5, 2, 6], [3, 4, 4, 2]] },
-    { id: 'fort', name: 'Fort', rows: [
-      [0, 0, 0, 12], [0, 1, 0, 12], [0, 2, 0, 2], [0, 2, 10, 2], [0, 3, 0, 2], [0, 3, 4, 4], [0, 3, 10, 2],
-      [0, 4, 0, 2], [0, 4, 4, 4], [0, 4, 10, 2], [0, 5, 0, 2], [0, 5, 10, 2], [0, 6, 0, 12], [0, 7, 0, 12],
-      [1, 0, 0, 12], [1, 1, 0, 1], [1, 1, 11, 1], [1, 2, 0, 1], [1, 2, 11, 1], [1, 3, 0, 1], [1, 3, 11, 1],
-      [1, 4, 0, 1], [1, 4, 11, 1], [1, 5, 0, 1], [1, 5, 11, 1], [1, 6, 0, 1], [1, 6, 11, 1], [1, 7, 0, 12],
-      [1, 3.5, 5, 2], [2, 0, 0, 1], [2, 0, 11, 1], [2, 7, 0, 1], [2, 7, 11, 1]] },
-    { id: 'stairs', name: 'Stairs', rows: [0, 1, 2, 3].reduce(function (out, y) {
-      return out.concat([[0, y, 0, 12], [1, y, 3, 9], [2, y, 6, 6], [3, y, 9, 3]]);
-    }, []) },
-  ];
-
-  // A stepped square pyramid, n tiles wide at the bottom, each level a tile
-  // in from every side so the row ends show.
-  function square(n) {
-    var rows = [];
-    for (var z = 0; n - 2 * z > 0; z++) for (var y = z; y < n - z; y++) rows.push([z, y, z, n - 2 * z]);
-    return rows;
-  }
+  var Layouts = typeof MahjongLayouts !== 'undefined' ? MahjongLayouts
+    : typeof require === 'function' ? require('./layouts.js') : null;
+  var LAYOUTS = Layouts.list();
 
   // Positions for a layout, sorted for drawing: lower levels first, then left
   // to right and top to bottom, so each tile's raised edge is covered by the
-  // next one along.
+  // next one along. Each knows the tiles above, below and beside it.
   var cache = {};
   function positions(id) {
+    id = layout(id).id;
     if (cache[id]) return cache[id];
-    var L = layout(id), list = [];
-    L.rows.forEach(function (r) {
-      for (var i = 0; i < r[3]; i++) list.push({ x: Math.round((r[2] + i) * 2), y: Math.round(r[1] * 2), z: r[0] });
-    });
+    var list = Layouts.positionsOf(layout(id));
     list.sort(function (a, b) { return a.z - b.z || a.x - b.x || a.y - b.y; });
     var n = list.length;
     list.forEach(function (p, i) { p.i = i; p.above = []; p.below = []; p.left = []; p.right = []; });
@@ -118,10 +68,8 @@
     cache[id] = list;
     return list;
   }
-  function layout(id) {
-    for (var i = 0; i < LAYOUTS.length; i++) if (LAYOUTS[i].id === id) return LAYOUTS[i];
-    return LAYOUTS[0];
-  }
+  // A built-in layout by id, a generated one (g<seed>), or the Turtle.
+  function layout(id) { return Layouts.find(id) || LAYOUTS[0]; }
 
   /* ---------- Random numbers ---------- */
 
@@ -226,21 +174,27 @@
     return [].concat.apply([], sets).slice(0, n / 2);
   }
 
-  // With withOrder, the state also gets .order: the pairs in an order that
-  // clears the board (the tests use it).
-  function deal(id, seed, withOrder) {
+  // opts.fill: 'solvable' (default) builds the board backwards so it can be
+  // cleared; 'random' just shuffles the tiles on, which may leave no way
+  // through. With opts.withOrder the state also gets .order: the pairs in an
+  // order that clears a solvable board (the tests use it).
+  function deal(id, seed, opts) {
+    if (opts === true) opts = { withOrder: true };
+    opts = opts || {};
     var L = layout(id), pos = positions(L.id), spots = pos.map(function (p) { return p.i; });
+    var st = { layout: L.id, seed: seed, fill: opts.fill === 'random' ? 'random' : 'solvable', faces: null, gone: spots.map(function () { return false; }), shuffles: 0, moves: 0 };
+    if (st.fill === 'random') {
+      var rand = seeded(seed), faces = [];
+      facePairs(pos.length, rand).forEach(function (pr) { faces.push(pr[0], pr[1]); });
+      st.faces = shuffle(faces, rand);
+      return st;
+    }
     for (var t = 0; t < 20; t++) {
-      var rand = seeded(seed + t * 7919);
+      rand = seeded(seed + t * 7919);
       var b = build(pos, spots, facePairs(pos.length, rand), rand);
       if (b) {
-        var st = {
-          layout: L.id, seed: seed,
-          faces: spots.map(function (i) { return b.faces[i]; }),
-          gone: spots.map(function () { return false; }),
-          shuffles: 0, moves: 0,
-        };
-        if (withOrder) st.order = b.order;
+        st.faces = spots.map(function (i) { return b.faces[i]; });
+        if (opts.withOrder) st.order = b.order;
         return st;
       }
     }
@@ -305,7 +259,7 @@
   return {
     LAYOUTS: LAYOUTS, positions: positions, layout: layout,
     group: group, matches: matches, faceName: faceName,
-    seeded: seeded, build: build, deal: deal,
+    seeded: seeded, shuffle: shuffle, build: build, deal: deal,
     isFree: isFree, free: free, freeList: freeList, canPair: canPair, remove: remove,
     pairs: pairs, left: left, won: won, stuck: stuck, reshuffle: reshuffle, clone: clone,
   };

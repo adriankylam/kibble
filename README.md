@@ -8,7 +8,7 @@ Small games in one app, with a switch at the top to move between them. Live at *
 - **Nonograms** (`/nonograms/`): over 220 picture puzzles in themed chapters that show in colour once solved, a hard daily grid (15×15 on weekdays, 20×20 at weekends) and random grids up to 25×25. Every grid can be solved by logic alone. Settings for mistakes (off, shown, or 3 lives), auto-cross, per-number greying, highlights, fill colour and left-handed tools; a Progress screen with a calendar of past dailies; and a guided tutorial at `#learn`.
 - **Mines** (`/minesweeper/`): minesweeper in three sizes, with a *No guessing* mode (on by default).
 - **Solitaire** (`/solitaire/`): Klondike, Spider and FreeCell, with undo, hints and stats for each.
-- **Mahjong** (`/mahjong/`): mahjong solitaire in eight layouts, from a quick 72-tile Pup to the classic 144-tile Turtle. Every deal can be cleared, and Shuffle keeps the tiles left clearable; undo, hints, zoom and best times for each layout.
+- **Mahjong** (`/mahjong/`): mahjong solitaire with 39 layouts in five groups (Classic, Kibble, Animals, Shapes, Places) plus a random layout maker you can share by link. Easy, Standard and Expert modes; deals that can always be cleared, or fully random ones; a daily challenge with seven challenge types, streaks, a calendar and best scores; a short tutorial; three tile sets, tile colours, board colours and patterns; zen mode, pause, pinch zoom, keyboard play, sounds and music, and stats for every layout.
 - **2048** (`/2048/`): slide and merge tiles to reach 2048.
 
 Add `?solo` to any game's address to show just the game, with no header (for example `/nonograms/?solo`). The whole app installs to the home screen as one app and works offline.
