@@ -85,7 +85,7 @@
     var finish = !done && S.canFinish(st) && !S.won(st);
     $('#finish').hidden = !finish;
     var s = statFor(st.game);
-    $('#record').textContent = s.played ? s.won + ' of ' + s.played + ' won' + (s.streak > 1 ? ' · ' + s.streak + ' in a row' : '') : '';
+    $('#record').textContent = GAMES[st.game] + (s.played ? ' · ' + s.won + ' of ' + s.played + ' won' + (s.streak > 1 ? ' · ' + s.streak + ' in a row' : '') : '');
   }
 
   /* ---------- Table and cards ---------- */

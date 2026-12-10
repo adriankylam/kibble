@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const src = process.argv[2];
 if (!src) { console.error('usage: node tools/build-letters.mjs <wordlist-english package dir>'); process.exit(2); }
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const out = join(here, `../public/letters/assets/${VERSION}/words.js`);
 
 const block = new Set(readFileSync(join(here, 'letters-blocklist.txt'), 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')));

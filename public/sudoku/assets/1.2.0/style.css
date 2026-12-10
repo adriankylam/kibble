@@ -41,8 +41,8 @@ main {
   flex: 1;
   display: flex;
   justify-content: center;
-  align-items: center;
-  padding: 1.5rem 0;
+  align-items: flex-start;
+  padding: 16px 0 1.5rem;
 }
 
 button {
@@ -51,34 +51,17 @@ button {
   cursor: pointer;
 }
 
-/* Menu */
-#menu { width: min(92vw, 320px); text-align: center; }
-h1 { margin: 0; font-size: 2.5rem; font-weight: 700; letter-spacing: 0.02em; }
-.hint { margin: 0.5rem 0 1.5rem; color: var(--muted); }
-.buttons { display: grid; gap: 0.75rem; }
-.buttons button {
-  padding: 0.85rem;
-  border: 1px solid var(--line);
-  border-radius: var(--mini-radius);
-  background: var(--surface);
-  font-size: 1.1rem;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-.buttons button:hover { border-color: var(--accent); box-shadow: 0 2px 8px rgb(0 0 0 / 0.06); }
-.buttons button.primary { background: var(--accent); border-color: var(--accent); color: var(--mini-accent-text); }
 [hidden] { display: none !important; }
 
 /* Game header */
 #game > header {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   width: var(--size);
   margin-bottom: 0.75rem;
   color: var(--muted);
 }
-.link { border: 0; background: none; padding: 0; color: var(--accent); }
-#level { text-transform: capitalize; }
 #timer { font-variant-numeric: tabular-nums; }
 
 /* Board */
