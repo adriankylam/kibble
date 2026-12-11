@@ -20,7 +20,7 @@ Add `?solo` to any game's address to show just the game, with no header (for exa
 Plain HTML, CSS and JavaScript, with no build step and nothing to install.
 
 ```sh
-npm start          # python3 -m http.server 8000 --directory public
+npm run dev        # wrangler dev: static files with their _headers, plus the /api Worker
 npx wrangler dev   # or run it the way Cloudflare does
 ```
 

@@ -17,13 +17,29 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
   '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json',
   '.txt': 'text/plain', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
 
+// Serve the CSPs from _headers too (all that apply to a path, as Cloudflare joins them),
+// so a CSP violation fails the test like any other console error.
+const cspRules = [];
+{
+  let pat = null;
+  const text = await readFile(join(root, '_headers'), 'utf8').catch(() => '');
+  for (const line of text.split('\n')) {
+    if (line.startsWith('/')) pat = new RegExp('^' + line.trim().replace(/[.]/g, '\\.').replace(/\*/g, '.*') + '$');
+    else if (pat && /^\s+Content-Security-Policy:/.test(line)) cspRules.push([pat, line.slice(line.indexOf(':') + 1).trim()]);
+  }
+}
+const cspFor = (path) => cspRules.filter(([re]) => re.test(path)).map(([, v]) => v).join(', ');
+
 const server = createServer(async (req, res) => {
   try {
     let path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
     let file = join(root, path);
     if ((await stat(file).catch(() => null))?.isDirectory()) file = join(file, 'index.html');
     const body = await readFile(file);
-    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream' });
+    const headers = { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream' };
+    const csp = cspFor(new URL(req.url, 'http://x').pathname);
+    if (csp) headers['Content-Security-Policy'] = csp;
+    res.writeHead(200, headers);
     res.end(body);
   } catch { res.writeHead(404); res.end('not found'); }
 });
