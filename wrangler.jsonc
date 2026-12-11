@@ -21,9 +21,10 @@
   // Sync storage (D1). Schema in migrations/, applied with
   // "npx wrangler d1 migrations apply DB --remote". Until this binding is
   // here, /api/v1/progress answers 503 and the games say sync isn't set up.
-  // "d1_databases": [
-  //   { "binding": "DB", "database_name": "kibble-sync", "database_id": "<ID from the Cloudflare dashboard>", "migrations_dir": "migrations" }
-  // ],
+  // Created by Adrian 11 Dec 2026.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "kibble-sync", "database_id": "fa8b6b71-6c2a-4f63-8d6a-9111911296ea", "migrations_dir": "migrations" }
+  ],
   // Per-visitor limits (per Cloudflare location), keyed by IP; nothing is
   // stored. No dashboard setup needed. Periods can only be 10 or 60 seconds.
   "ratelimits": [
