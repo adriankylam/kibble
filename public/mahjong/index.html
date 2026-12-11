@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="https://adrianlam.com/shared/1/mini.css">
   <script src="../shared/mini.1.2.0.js"></script>
   <script src="../shared/mini-stats.1.0.0.js" defer></script>
-  <link rel="stylesheet" href="assets/1.2.0/style.css">
+  <link rel="stylesheet" href="assets/1.3.0/style.css">
   <link rel="stylesheet" href="../common/kibble.1.1.3.css">
   <link rel="stylesheet" href="../common/game-head.1.1.0.css">
   <link rel="stylesheet" href="../common/options.1.0.0.css">
@@ -196,6 +196,8 @@
       <label class="setting"><span><b>Random boards</b><small>Fill boards at random instead of building them to be cleared. Some can&#39;t be.</small></span><input type="checkbox" role="switch" id="set-random"></label>
       <label class="setting"><span><b>Shade tiles that can&#39;t move</b><small>Blocked tiles are a little darker.</small></span><input type="checkbox" role="switch" id="set-dim"></label>
       <label class="setting"><span><b>Show the timer</b><small>Hide it for a relaxed game. Best times still count.</small></span><input type="checkbox" role="switch" id="set-clock"></label>
+      <label class="setting"><span><b>Show pairs open</b><small>How many matching pairs you could take right now.</small></span><input type="checkbox" role="switch" id="set-pairs"></label>
+      <label class="setting"><span><b>Ask before a new game</b><small>Only when a board is under way.</small></span><input type="checkbox" role="switch" id="set-confirm"></label>
       <h3>Look</h3>
       <div class="setting"><span><b>Tile faces</b><small>Classic, Kibble (paws and bones) or simple numbers.</small></span><div class="seg" role="radiogroup" aria-label="Tile faces"><label><input type="radio" name="set" value="classic"><span>Classic</span></label><label><input type="radio" name="set" value="kibble"><span>Kibble</span></label><label><input type="radio" name="set" value="simple"><span>Simple</span></label></div></div>
       <div class="setting"><span><b>Tile colour</b><small></small></span><div class="seg" role="radiogroup" aria-label="Tile colour"><label><input type="radio" name="tone" value="ivory"><span>Ivory</span></label><label><input type="radio" name="tone" value="jade"><span>Jade</span></label><label><input type="radio" name="tone" value="night"><span>Night</span></label></div></div>
@@ -210,6 +212,7 @@
       <label class="setting"><span><b>Confetti</b><small>A burst of confetti when you clear a board.</small></span><input type="checkbox" role="switch" id="set-confetti"></label>
       <label class="setting"><span><b>Sounds</b><small>Clicks and chimes as you play.</small></span><input type="checkbox" role="switch" id="set-sound"></label>
       <label class="setting"><span><b>Music</b><small>A quiet tune while you play.</small></span><input type="checkbox" role="switch" id="set-music"></label>
+      <label class="setting"><span><b>Vibration</b><small>A buzz on a blocked tile and a cleared board, where the phone supports it.</small></span><input type="checkbox" role="switch" id="set-vibrate"></label>
       <h3>Board</h3>
       <label class="setting"><span><b>Turn wide boards on phones</b><small>On a narrow screen, turn a wide board sideways so the tiles are bigger.</small></span><input type="checkbox" role="switch" id="set-rotate"></label>
       <div class="setting kg-solo-row">
@@ -223,12 +226,12 @@
     </form>
   </dialog>
 
-  <script src="assets/1.2.0/tiles.js"></script>
-  <script src="assets/1.2.0/layouts.js"></script>
-  <script src="assets/1.2.0/mahjong.js"></script>
-  <script src="assets/1.2.0/daily.js"></script>
-  <script src="assets/1.2.0/sound.js"></script>
-  <script src="assets/1.2.0/app.js"></script>
+  <script src="assets/1.3.0/tiles.js"></script>
+  <script src="assets/1.3.0/layouts.js"></script>
+  <script src="assets/1.3.0/mahjong.js"></script>
+  <script src="assets/1.3.0/daily.js"></script>
+  <script src="assets/1.3.0/sound.js"></script>
+  <script src="assets/1.3.0/app.js"></script>
   <script type="application/json" id="mini-help">{
     "groups": [
       ["Play", [

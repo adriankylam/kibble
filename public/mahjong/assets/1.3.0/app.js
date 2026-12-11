@@ -30,6 +30,7 @@
     set: 'classic', tone: 'ivory', felt: '', pattern: '', d3: true, shadows: true, contrast: false,
     anim: true, hintanim: true, confetti: true, sound: false, music: false, rotate: true,
     zoom: 1, genSize: 'medium', tutorialSeen: false,
+    pairsCount: true, confirmNew: true, vibrate: true,
   }, read(PREFS, {}));
   if (!MODES[prefs.mode]) prefs.mode = 'easy';
   function savePrefs() { write(PREFS, prefs); }
@@ -234,6 +235,7 @@
     $('#left').textContent = M.left(st);
     $('#time').textContent = fmt(currentTime());
     $('#time-wrap').hidden = !prefs.clock;
+    $('#pairs-wrap').hidden = !prefs.pairsCount;
     $('#undo').disabled = !g.history.length || over;
     $('#hint').disabled = over;
     $('#shuffle').disabled = over || M.left(st) < 4;
@@ -322,6 +324,7 @@
     cursor = i;
     if (!M.free(g.st, i)) {
       shake(els[i]); if (prefs.sound) Snd.play('nope');
+      if (prefs.vibrate && navigator.vibrate) navigator.vibrate(30);
       if (g.kind === 'tutorial') coachOops(pos[i].above.some(function (k) { return !g.st.gone[k]; }) ? 'That tile has another on top of it. Take the top one first.' : 'That tile has neighbours on both sides. Free one side first.');
       status(); return;
     }
@@ -429,8 +432,8 @@
   function celebrate() {
     board.classList.add('cheer');
     setTimeout(function () { board.classList.remove('cheer'); }, 1400);
-    if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
     if (prefs.sound) Snd.play('win');
+    if (prefs.vibrate && navigator.vibrate) navigator.vibrate([20, 40, 20]);
     if (prefs.confetti) confetti();
     announce('Board cleared!');
   }
@@ -714,7 +717,7 @@
 
   /* ---------- Settings dialog ---------- */
 
-  var SWITCHES = { 'set-random': 'random', 'set-dim': 'dim', 'set-clock': 'clock', 'set-3d': 'd3', 'set-shadows': 'shadows', 'set-contrast': 'contrast', 'set-anim': 'anim', 'set-hintanim': 'hintanim', 'set-confetti': 'confetti', 'set-sound': 'sound', 'set-music': 'music', 'set-rotate': 'rotate' };
+  var SWITCHES = { 'set-random': 'random', 'set-dim': 'dim', 'set-clock': 'clock', 'set-3d': 'd3', 'set-shadows': 'shadows', 'set-contrast': 'contrast', 'set-anim': 'anim', 'set-hintanim': 'hintanim', 'set-confetti': 'confetti', 'set-sound': 'sound', 'set-music': 'music', 'set-rotate': 'rotate', 'set-pairs': 'pairsCount', 'set-confirm': 'confirmNew', 'set-vibrate': 'vibrate' };
   function openSettings() {
     Object.keys(SWITCHES).forEach(function (id) { $('#' + id).checked = !!prefs[SWITCHES[id]]; });
     $$('input[name="set"]').forEach(function (r) { r.checked = r.value === prefs.set; });
@@ -833,7 +836,11 @@
       }
     });
   });
-  $('#new').addEventListener('click', function () { newGame(); });
+  $('#new').addEventListener('click', function () {
+    var going = g && g.kind === 'play' && !g.done && !g.lost && g.history.length > 0;
+    if (prefs.confirmNew && going && !confirm('Start a new game? This board will be lost.')) return;
+    newGame();
+  });
   function newGame() {
     $('#coach').hidden = true;
     if (!g || g.kind === 'tutorial') return switchLayout(prefs.layout);

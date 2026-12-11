@@ -465,3 +465,7 @@ button.tile { font: inherit; color: inherit; cursor: pointer; }
 .mk-note { font-size: 13px; color: var(--muted); text-align: center; margin: 4px 0 0; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mk-status.ok { color: #5cc98a; } }
 :root[data-theme="dark"] .mk-status.ok { color: #5cc98a; }
+
+/* Options: large clue numbers, tips line off. */
+.ng-big .clue { font-size: 118%; }
+.hint.off { display: none; }

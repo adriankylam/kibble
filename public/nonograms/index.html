@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="https://adrianlam.com/shared/1/mini.css">
   <script src="../shared/mini.1.2.0.js"></script>
   <script src="../shared/mini-stats.1.0.0.js" defer></script>
-  <link rel="stylesheet" href="assets/1.7.0/style.css">
+  <link rel="stylesheet" href="assets/1.8.0/style.css">
   <link rel="stylesheet" href="../common/kibble.1.1.3.css">
   <link rel="stylesheet" href="../common/game-head.1.1.0.css">
   <link rel="stylesheet" href="../common/options.1.0.0.css">
@@ -349,7 +349,19 @@
         <span><b>Show timer</b><small>Times are still recorded when it’s hidden.</small></span>
         <input type="checkbox" role="switch" data-pref="timer">
       </label>
+      <label class="setting">
+        <span><b>Hint button</b><small>Shows the Hint button under the board (H still works).</small></span>
+        <input type="checkbox" role="switch" data-pref="hintBtn">
+      </label>
       <h3>Look and feel</h3>
+      <label class="setting">
+        <span><b>Large numbers</b><small>Bigger clue numbers, easier to read on big grids.</small></span>
+        <input type="checkbox" role="switch" data-pref="bigClues">
+      </label>
+      <label class="setting">
+        <span><b>Tips under the board</b><small>The line explaining drags, crosses and the Check button.</small></span>
+        <input type="checkbox" role="switch" data-pref="helpText">
+      </label>
       <div class="setting">
         <span><b>Fill colour</b></span>
         <div class="swatches" role="radiogroup" aria-label="Fill colour" id="set-fill">
@@ -389,12 +401,12 @@
   </dialog>
 
 
-  <script src="assets/1.7.0/nonogram.js"></script>
-  <script src="assets/1.7.0/puzzles.js"></script>
-  <script src="assets/1.7.0/big.js"></script>
-  <script src="assets/1.7.0/chapters.js"></script>
-  <script src="assets/1.7.0/maker.js"></script>
-  <script src="assets/1.7.0/app.js"></script>
+  <script src="assets/1.8.0/nonogram.js"></script>
+  <script src="assets/1.8.0/puzzles.js"></script>
+  <script src="assets/1.8.0/big.js"></script>
+  <script src="assets/1.8.0/chapters.js"></script>
+  <script src="assets/1.8.0/maker.js"></script>
+  <script src="assets/1.8.0/app.js"></script>
   <script type="application/json" id="mini-help">{
     "groups": [
       ["Board", [
