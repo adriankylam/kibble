@@ -9,27 +9,27 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-f0/txAAdIw/oTtNWFDJoUCM9vTRgQBK5iClg2WstD7g='; style-src 'self' 'unsafe-inline' https://adrianlam.com; img-src 'self' data: blob:; media-src 'self' data: blob:; frame-src https://adrianlam.com; connect-src 'self' https://adrianlam.com; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
 
-# Pages and the service worker must always be checked for updates. Pages also send
-# no-transform so Cloudflare doesn't inject its own Web Analytics script (the CSP would
-# block it; the shared beacon is the only analytics).
+# Pages and the service worker must always be checked for updates. Cloudflare's own
+# Web Analytics is off for the account (the shared beacon is the only analytics), so
+# pages don't need no-transform and get compressed.
 /
-  Cache-Control: no-cache, no-transform
+  Cache-Control: no-cache
 /index.html
-  Cache-Control: no-cache, no-transform
+  Cache-Control: no-cache
 /2048/
-  Cache-Control: no-cache, no-transform
+  Cache-Control: no-cache
 /sudoku/
-  Cache-Control: no-cache, no-transform
+  Cache-Control: no-cache
 /letters/
-  Cache-Control: no-cache, no-transform
+  Cache-Control: no-cache
 /nonograms/
-  Cache-Control: no-cache, no-transform
+  Cache-Control: no-cache
 /minesweeper/
-  Cache-Control: no-cache, no-transform
+  Cache-Control: no-cache
 /solitaire/
-  Cache-Control: no-cache, no-transform
+  Cache-Control: no-cache
 /mahjong/
-  Cache-Control: no-cache, no-transform
+  Cache-Control: no-cache
 /sw.js
   Cache-Control: no-cache
 
