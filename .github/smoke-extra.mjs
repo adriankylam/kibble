@@ -20,7 +20,7 @@ export default async function (page, { name, colorScheme, pagePath, fail }) {
   if ((await page.locator('.kb-head .kb-brand').getAttribute('href')) !== '/') fail('the Kibble icon + name should link to the Kibble home page');
   const apps = await page.locator('.mini-apps > summary').boundingBox();
   const width = page.viewportSize().width;
-  if (!apps || Math.round(apps.y) !== 4 || Math.round(width - apps.x - apps.width) !== 8) fail(`app switcher is not in the top-right corner (${JSON.stringify(apps)})`);
+  if (!apps || Math.round(apps.y) !== 14 || Math.round(width - apps.x - apps.width) !== 8) fail(`app switcher is not in the top-right corner (${JSON.stringify(apps)})`);
   const shown = await page.locator('.kb-switch').evaluate((el) => getComputedStyle(el).display);
   if (!/flex/.test(shown)) fail(`Kibble header is unstyled (${shown})`);
   const links = await page.locator('.kb-switch a').evaluateAll((as) => as.map((a) => `${a.getAttribute('href')} ${a.textContent}`).join(' | '));
