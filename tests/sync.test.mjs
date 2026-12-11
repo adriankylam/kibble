@@ -232,3 +232,24 @@ test('worker: has no cron trigger (the account has no free slot)', async () => {
   assert.match(cfg, /"crons":\s*\[\s*\]/);
   assert.equal(typeof worker.scheduled, 'undefined');
 });
+
+test("worker: Kennel's cost guard pauses saves (reads still work), and fails open", async () => {
+  const { resetGuardCache } = await import('../src/lib/guard.js');
+  const { id, key } = await core.derive(core.newCode());
+  const box = await core.pack({ v: 1, data: { 'sudoku:prefs': '1' }, times: {} }, key);
+  resetGuardCache();
+  const env = setup({ GUARD: { flags: async () => ({}) } });
+  assert.equal((await call(env, 'PUT', `/api/v1/progress/${id}`, { body: { rev: 0, ...box } })).status, 201);
+  resetGuardCache();
+  const until = new Date(Date.now() + 2 * 3600e3).toISOString();
+  const paused = { ...env, GUARD: { flags: async () => ({ 'kibble:sync': { until, reason: 'D1 rows read at 85%', by: 'auto' } }) } };
+  const res = await call(paused, 'PUT', `/api/v1/progress/${id}`, { body: { rev: 1, ...box } });
+  assert.equal(res.status, 429);
+  assert.equal((await res.json()).code, 'slow-down');
+  assert.ok(Number(res.headers.get('Retry-After')) <= 3600);
+  assert.equal((await call(paused, 'GET', `/api/v1/progress/${id}`, { origin: null })).status, 200);
+  resetGuardCache();
+  const broken = { ...env, GUARD: { flags: async () => { throw new Error('no entrypoint'); } } };
+  assert.equal((await call(broken, 'PUT', `/api/v1/progress/${id}`, { body: { rev: 1, ...box } })).status, 200);
+  resetGuardCache();
+});
