@@ -32,3 +32,9 @@ jobs:
         run: |
           npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.65
           node .github/smoke.mjs public .github/smoke-extra.mjs ,letters/,sudoku/,nonograms/,minesweeper/,solitaire/,mahjong/,2048/
+      # Workers Builds doesn't build PRs, so this is the only check of
+      # wrangler.jsonc and the Worker bundle before a merge goes live.
+      - name: Wrangler dry run
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: npx --yes wrangler@4 deploy --dry-run --outdir /tmp/wrangler-out
