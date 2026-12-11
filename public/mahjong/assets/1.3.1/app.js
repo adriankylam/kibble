@@ -179,7 +179,7 @@
       var ut = fitU(H, W);
       if (ut > u * 1.2) { u = ut; turned = true; }
     }
-    u = Math.min(u, 36) * (prefs.zoom || 1);
+    u = Math.min(u, (parseFloat(getComputedStyle(html).getPropertyValue('--kb-w')) || 720) > 720 ? 48 : 36) * (prefs.zoom || 1);
     var d = Math.max(prefs.d3 ? 2 : 1, u * depth);
     var bw = Math.ceil(cols * u + d * (levels + 1)), bh = Math.ceil(rows * 1.3 * u + d * (levels + 1));
     board.style.setProperty('--tw', (2 * u - 1).toFixed(1) + 'px');

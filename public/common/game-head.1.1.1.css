@@ -1,4 +1,4 @@
-/* Kibble game head 1.1.0: the title and options block every game shares, so
+/* Kibble game head 1.1.1: the title and options block every game shares, so
    each game's name, options and New game button sit in the same place.
 
    It lines up with the Kibble header above it (same width and side padding),
@@ -20,7 +20,7 @@
    Colours come from shared/mini.*.css. */
 
 .kg-head {
-  width: 100%; max-width: 720px; margin: 0 auto; padding: 14px 12px 0;
+  width: 100%; max-width: var(--kb-w, 720px); margin: 0 auto; padding: 14px 12px 0;
   box-sizing: border-box; flex: none;
   font-family: var(--mini-font); color: var(--mini-text); text-align: left;
 }

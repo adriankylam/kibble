@@ -14,6 +14,11 @@
   --tile: calc((var(--size) - var(--gap) * (var(--n) + 1)) / var(--n));
   --slide: 120ms;
 }
+/* Desktops: the board grows with the window's height (about 330px goes to
+   the header, scores and hint), up to the width of the game head (--kb-w). */
+@media (min-width: 900px) {
+  :root { --size: min(92vw, var(--kb-w, 720px), max(440px, 100dvh - 330px)); }
+}
 
 /* Dark board. The tile colours stay the same in both themes. */
 @media (prefers-color-scheme: dark) {

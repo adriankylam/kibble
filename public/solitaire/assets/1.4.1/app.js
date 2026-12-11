@@ -239,7 +239,11 @@
   // Card size from the table width; fans squeeze to fit the screen height.
   function measure() {
     var cols = st.tab.length, felt = table.parentNode, cs = getComputedStyle(felt);
-    var W = Math.min(felt.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), cols >= 10 ? 980 : 840);
+    var room = felt.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    // 980/840px at most, as before; on big screens (where the column is wider)
+    // the cards fill the table.
+    var big = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kb-w')) || 720) > 720;
+    var W = big ? room : Math.min(room, cols >= 10 ? 980 : 840);
     var gap = Math.max(3, Math.min(14, W * 0.014));
     var cw = Math.floor((W - gap * (cols - 1)) / cols), ch = Math.round(cw * 1.4);
     var top = ch + gap * 2;

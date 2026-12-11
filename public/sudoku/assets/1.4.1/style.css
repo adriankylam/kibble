@@ -12,6 +12,11 @@
   --success: #2f8132;
   --size: min(92vw, 450px);
 }
+/* Desktops: the board grows with the window's height (about 330px goes to
+   the header, timer and number pad), up to the width of the game head (--kb-w). */
+@media (min-width: 900px) {
+  :root { --size: min(92vw, var(--kb-w, 720px), max(450px, 100dvh - 330px)); }
+}
 
 /* Dark board colours. The tokens switch on their own; these are sudoku's. */
 @media (prefers-color-scheme: dark) {

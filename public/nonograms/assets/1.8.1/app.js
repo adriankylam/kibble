@@ -292,9 +292,9 @@
   function cellSize() {
     var maxRow = Math.max.apply(null, cur.cl.rows.map(function (c) { return Math.max(1, c.length); }));
     var maxCol = Math.max.apply(null, cur.cl.cols.map(function (c) { return Math.max(1, c.length); }));
-    var availW = Math.min(innerWidth - 36, 736), availH = wrapHeight();
+    var availW = Math.min(innerWidth - 36, (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kb-w')) || 720) + 16), availH = wrapHeight();
     var fit = Math.floor(Math.min((availW - 8) / (cur.w + maxRow * 0.62), (availH - 8) / (cur.h + maxCol * 0.62)));
-    fit = Math.max(COARSE ? 17 : 12, Math.min(38, fit));
+    fit = Math.max(COARSE ? 17 : 12, Math.min(innerWidth >= 1700 ? 48 : 38, fit));
     var zoom = (prefs.zoom || {})[cur.w] || 1;
     return { cell: Math.max(10, Math.min(60, Math.round(fit * zoom))), maxRow: maxRow, maxCol: maxCol };
   }

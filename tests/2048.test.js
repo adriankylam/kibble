@@ -1,7 +1,7 @@
 // Run with: node --test
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const Game = require("../public/2048/assets/1.4.0/game.js");
+const Game = require("../public/2048/assets/1.4.1/game.js");
 
 // Builds a state from rows of values (0 = empty).
 function fromRows(rows, extra = {}) {

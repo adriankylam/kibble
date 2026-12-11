@@ -133,6 +133,14 @@ button { font: inherit; color: inherit; }
 .btn.primary { background: var(--accent); color: var(--accent-text); }
 .btn.primary:hover { filter: brightness(1.06); }
 
+/* Big screens: bigger tiles and keys, as tall as the window allows. */
+@media (min-width: 1100px) and (min-height: 860px) {
+  :root { --tile: min(80px, calc((100dvh - 440px) / 6)); }
+  .app { max-width: 600px; }
+  .key { max-width: 56px; height: 62px; font-size: 1.05rem; }
+  .key.wide { max-width: 86px; }
+}
+
 /* Keyboard */
 .keyboard { display: flex; flex-direction: column; gap: 7px; padding: 8px 0 4px; user-select: none; }
 .krow { display: flex; justify-content: center; gap: 6px; }
