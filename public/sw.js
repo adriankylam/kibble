@@ -23,7 +23,7 @@ const FILES = [
   '/solitaire/assets/1.4.0/style.css', '/solitaire/assets/1.4.0/cards.js', '/solitaire/assets/1.4.0/app.js',
   '/mahjong/assets/1.3.1/style.css', '/mahjong/assets/1.3.1/tiles.js', '/mahjong/assets/1.3.1/layouts.js', '/mahjong/assets/1.3.1/mahjong.js',
   '/mahjong/assets/1.3.1/daily.js', '/mahjong/assets/1.3.1/sound.js', '/mahjong/assets/1.3.1/app.js',
-  '/shared/mini.1.2.0.js', '/shared/mini-stats.1.0.0.js',
+  '/shared/mini.1.2.0.js', '/shared/mini-stats.1.2.0.js',
   '/common/kibble.1.2.0.css', '/common/kibble.1.3.0.js', '/common/game-head.1.1.0.css', '/common/options.1.0.0.css', '/common/options.1.1.0.js',
   '/common/sync.1.0.0.js', '/common/sync.1.0.0.css',
   '/icons/icon.v4.svg', '/icons/favicon.v4.ico', '/icons/apple-touch-icon.v4.png',
