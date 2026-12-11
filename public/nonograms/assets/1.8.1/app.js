@@ -462,7 +462,7 @@
     cur.undo.push(changes); cur.redo = [];
     if (cur.undo.length > 500) cur.undo.shift();
     startClock();
-    if (overNow()) { cur.over = true; stopClock(); }
+    if (overNow()) { cur.over = true; stopClock(); track('game_lost'); }
     afterChange();
     if (cur.over) showSolved(false);
   }
@@ -500,6 +500,13 @@
     cur.undo.push(ch); afterChange();
   }
 
+  // Anonymous win/loss counts for the stats dashboard (no-op when tracking is off).
+  // Label is the kind of puzzle: daily, random, custom or the chapter id. Never the picture.
+  function track(name) {
+    var pz = cur && cur.pz;
+    if (!pz || pz.tutorial || !window.MiniStats) return;
+    window.MiniStats.event(name, 'nonograms/' + (pz.daily ? 'daily' : pz.random ? 'random' : pz.custom ? 'custom' : pz.chapter || 'other'));
+  }
   function win() {
     stopClock();
     cur.done = true;
@@ -528,6 +535,7 @@
       }
     }
     buzz([15, 30, 15]); sfx('win');
+    track('game_won');
     // Reveal: cells pop in a sweep from the top-left.
     boardEl.classList.add('reveal');
     cells.forEach(function (el, k) { el.style.setProperty('--d', ((k / cur.w | 0) + (k % cur.w)) * 18 + 'ms'); });

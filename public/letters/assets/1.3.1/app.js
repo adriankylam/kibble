@@ -47,6 +47,10 @@
   }
 
   var mode = 'daily', today = Letters.dayNumber(new Date());
+  // Anonymous win/loss counts for the stats dashboard (no-op when tracking is off).
+  // Won = every word found. Lost = answers revealed on an unfinished practice wheel.
+  function track(name) { if (window.MiniStats) window.MiniStats.event(name, 'letters/' + mode); }
+  var gaveUp = {};
   var w = null, key = '', found = [], typed = [], order = [];
 
   /* ---------- Loading a wheel ---------- */
@@ -157,6 +161,7 @@
     else if (res.bonus) toast('Bonus word');
     else if (prefs.praise) toast(PRAISE[Math.min(word.length - 4, PRAISE.length - 1)] + '! +' + res.points);
     renderRank(after.index > before);
+    if (after.index > before && after.index === Letters.RANKS.length - 1) track('game_won');
     if (after.index > before) setTimeout(function () { toast(after.index === Letters.RANKS.length - 1 ? 'Top dog! You found every word.' : 'New rank: ' + after.name, 'big'); }, 900);
   }
 
@@ -268,6 +273,7 @@
     showList('Yesterday’s words', 'Middle letter ' + y.hub.toUpperCase() + '. You found ' + got + ' of ' + y.answers.length + '.', y, have);
   });
   $('#btn-reveal').addEventListener('click', function () {
+    if (!gaveUp[key] && Letters.rank(w, found).index < Letters.RANKS.length - 1) { gaveUp[key] = 1; track('game_lost'); }
     showList('All words', 'Middle letter ' + w.hub.toUpperCase() + '. You found ' + found.filter(function (x) { return w.answers.indexOf(x) >= 0; }).length + ' of ' + w.answers.length + '.', w, found);
   });
 
