@@ -1,4 +1,4 @@
-/* Kibble 1.1.4: the header every game shares (icon + name and the game switch), so
+/* Kibble 1.2.0: the header every game shares (icon + name and the game switch), so
    moving between games doesn't shift anything. Loaded after each game's own
    stylesheet. Colours come from the shared stylesheet (adrianlam.com/shared/1/mini.css). Selectors are prefixed with
    .kb- so the games' own rules (button, h1, header) don't reach in.
@@ -6,20 +6,18 @@
    ?solo on any game's URL (added to <html> as .kb-solo by kibble.*.js) hides
    the site bar, the app switcher and this header, leaving just the game. */
 
-/* The app switcher (shared stylesheet) sits on the same centre line as the
-   Kibble icon: 10px padding + half of the 36px row = 28px (phones below). */
-:root { --app-icon-mid: 28px; }
-
+/* The header follows the standard every app shares (.mini-head in the shared
+   stylesheet): a full-width band with a line under it and a 56px first row
+   with the icon centred, so the app switcher lines up with the icon without
+   setting --app-icon-mid. The contents stay in the games' 720px column
+   (12px side padding), centred with padding so the line spans the window. */
 .kb-head {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  width: 100%; max-width: 720px; margin: 0 auto; padding: 10px 12px 2px;
+  width: 100%; margin: 0;
+  padding: env(safe-area-inset-top, 0px) max(12px, calc((100% - 696px) / 2)) 0;
   box-sizing: border-box; flex: none;
 }
-.kb-head .kb-brand {
-  display: inline-flex; align-items: center; gap: 9px; flex: none;
-  color: var(--mini-text); text-decoration: none;
-  font: 700 18px/1.2 var(--mini-font); letter-spacing: -0.01em;
-}
+.kb-head .kb-brand { color: var(--mini-text); }
 
 .kb-switch {
   display: flex; gap: 2px; padding: 3px; min-width: 0;
@@ -38,7 +36,7 @@
 /* No site bar: the app switcher sits over the top-right corner, so keep the
    header clear of it once the screen is too narrow for it to fit beside. */
 @media (max-width: 830px) {
-  .kb-head { padding-right: calc(52px + env(safe-area-inset-right)); }
+  .kb-head { padding-right: calc(52px + env(safe-area-inset-right, 0px)); }
 }
 
 /* Phones: the Kibble icon alone (.mini-brand--compact hides the name), then
@@ -46,8 +44,7 @@
    app switcher in the corner, and scrolls sideways (kibble.*.js scrolls the
    current game into view). */
 @media (max-width: 640px) {
-  .kb-head { padding-top: max(8px, env(safe-area-inset-top)); padding-right: calc(52px + env(safe-area-inset-right)); gap: 8px; }
-  :root { --app-icon-mid: calc(max(8px, env(safe-area-inset-top)) + 18px); }
+  .kb-head { padding-left: calc(12px + env(safe-area-inset-left, 0px)); padding-right: calc(52px + env(safe-area-inset-right, 0px)); gap: 8px; }
   .kb-switch {
     -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
             mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
