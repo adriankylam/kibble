@@ -386,6 +386,9 @@
     if (prefs.anim) { els.forEach(function (el) { el.animate && !el.classList.contains('gone') && el.animate([{ opacity: 0.2 }, { opacity: 1 }], 300); }); }
   }
 
+  // Anonymous win/loss counts for the stats dashboard (no-op when tracking is off).
+  // Label is mahjong/daily or the difficulty (easy, standard, expert).
+  function track(name) { if (window.MiniStats && g && g.kind !== 'tutorial') window.MiniStats.event(name, 'mahjong/' + (g.kind === 'daily' ? 'daily' : g.mode)); }
   function win() {
     stopClock();
     g.done = true; sel = -1;
@@ -397,6 +400,7 @@
     save(); status();
     celebrate();
     showWon(true, fresh && s.won > 1);
+    track('game_won');
   }
   function loseGame(why) {
     stopClock();
@@ -405,6 +409,7 @@
     if (prefs.sound) Snd.play('lose');
     showLost(why);
     status();
+    track('game_lost');
   }
   function winDaily() {
     stopClock();
@@ -419,6 +424,7 @@
     save(); status();
     celebrate();
     showWon(true, fresh);
+    track('game_won');
   }
   function loseDaily() {
     stopClock();
@@ -428,6 +434,7 @@
     if (prefs.sound) Snd.play('lose');
     showLost(g.run.left <= 0 ? 'Out of time' : 'No moves left');
     status();
+    track('game_lost');
   }
   function celebrate() {
     board.classList.add('cheer');
