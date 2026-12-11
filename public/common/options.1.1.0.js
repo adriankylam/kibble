@@ -1,4 +1,4 @@
-/* Kibble options panel 1.0.0: the Options/Settings panel every game shares.
+/* Kibble options panel 1.1.0: the Options/Settings panel every game shares.
  *
  * One responsive pattern for all the games:
  *   - desktop and tablet: a popover anchored under the gear, at most 420px
@@ -33,7 +33,11 @@
  *
  * Markup is the dialog pattern the games already used: form.dlg, .dlg-head,
  * h3 section titles, .setting rows, .seg radio groups, .btn buttons, styled
- * by options.*.css under dialog.kgo. No network requests. */
+ * by options.*.css under dialog.kgo.
+ *
+ * 1.1.0: an "All games" section at the end with "Sync across devices", which
+ * opens the sync panel from sync.*.js (if the page loads it). No network
+ * requests of its own. */
 (function () {
   'use strict';
 
@@ -322,6 +326,34 @@
     form.appendChild(wrap);
     var own = form.querySelectorAll('.kg-solo-row, .kg-full-row');
     Array.prototype.forEach.call(own, function (r) { if (!wrap.contains(r)) wrap.insertBefore(r, wrap.children[1]); });
+    syncSection(form);
+  }
+
+  // "All games": sync across devices (sync.*.js). The hint and button follow
+  // whether this device is syncing each time the panel opens.
+  function syncSection(form) {
+    var S = window.KibbleSync;
+    if (!S || !S.available || form.querySelector('.kgo-sync')) return;
+    var wrap = el('div', 'kgo-section kgo-sync');
+    wrap.appendChild(el('h3', null, 'All games'));
+    var go = btn('Set up', function () {
+      var d = form.closest('dialog');
+      if (d && d.open) d.close();
+      S.open();
+    });
+    var r = row('Sync across devices', S.summary(), go);
+    wrap.appendChild(r);
+    form.appendChild(wrap);
+    var refresh = function () {
+      r.querySelector('small').textContent = S.summary();
+      go.textContent = S.linked() ? 'Manage' : 'Set up';
+    };
+    refresh();
+    // create() puts the form in its dialog just after this runs.
+    setTimeout(function () {
+      var dialog = form.closest('dialog');
+      if (dialog) new MutationObserver(function () { if (dialog.open) refresh(); }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
+    }, 0);
   }
 
   // ---- Building a panel from a list of rows ----
