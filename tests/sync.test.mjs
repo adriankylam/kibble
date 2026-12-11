@@ -9,7 +9,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import worker, { ROUTES } from '../src/worker.js';
-import { LIMITS, SCHEMA, resetSchemaCache } from '../src/routes/progress.js';
+import { LIMITS, SCHEMA, TOTALS, resetSchemaCache } from '../src/routes/progress.js';
 import { fakeD1 } from './fake-d1.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -171,7 +171,7 @@ test('worker: refuses cross-site writes, bad bodies, bad ids and oversize saves'
   assert.equal((await call(env, 'POST', `/api/v1/progress/${id}`, { body: {} })).status, 405);
 });
 
-test('worker: rate limits, a full table, no database, and the daily clean-up', async () => {
+test('worker: rate limits, a full table, no database, and clearing idle saves', async () => {
   const no = { limit: async () => ({ success: false }) };
   const { id, key } = await core.derive(core.newCode());
   const box = await core.pack({ v: 1, data: {}, times: {} }, key);
@@ -182,14 +182,20 @@ test('worker: rate limits, a full table, no database, and the daily clean-up', a
   const env = setup();
   await call(env, 'PUT', `/api/v1/progress/${id}`, { body: { rev: 0, ...box } });
   const ins = env.DB.sqlite.prepare("INSERT INTO saves VALUES (?, 1, 'x', 'y', 1, 0, ?)");
-  for (let i = 1; i < LIMITS.maxSaves; i++) ins.run('h' + i, clock - (i < 10 ? 200 * 86400 : 0));
+  for (let i = 1; i < LIMITS.maxSaves; i++) ins.run('h' + i, clock);
   const other = await core.derive(core.newCode());
   const full = await call(env, 'PUT', `/api/v1/progress/${other.id}`, { body: { rev: 0, ...box } });
   assert.equal(full.status, 507);
   assert.equal((await call(env, 'PUT', `/api/v1/progress/${id}`, { body: { rev: 1, ...box } })).status, 200, 'existing saves still update');
 
-  await worker.scheduled({}, env);
-  assert.equal(env.DB.sqlite.prepare('SELECT COUNT(*) AS n FROM saves').get().n, LIMITS.maxSaves - 9);
+  // Idle saves are cleared when the next new code is made, which then fits.
+  env.DB.sqlite.prepare('UPDATE saves SET updated_at = ? WHERE id_hash IN (\'h1\', \'h2\', \'h3\')').run(clock - 200 * 86400);
+  assert.equal((await call(env, 'PUT', `/api/v1/progress/${other.id}`, { body: { rev: 0, ...box } })).status, 201);
+  const count = env.DB.sqlite.prepare('SELECT COUNT(*) AS n FROM saves').get().n;
+  assert.equal(count, LIMITS.maxSaves - 2);
+  assert.equal(env.DB.sqlite.prepare("SELECT n FROM totals WHERE k = 'saves'").get().n, count);
+  await call(env, 'DELETE', `/api/v1/progress/${other.id}`);
+  assert.equal(env.DB.sqlite.prepare("SELECT n FROM totals WHERE k = 'saves'").get().n, count - 1);
 
   const none = await call({}, 'GET', `/api/v1/progress/${id}`);
   assert.equal(none.status, 503);
@@ -217,5 +223,12 @@ test('worker: makes its own table on first use, the same as the migration', asyn
   const box = await core.pack({ v: 1, data: {}, times: {} }, key);
   assert.equal((await call(env, 'PUT', `/api/v1/progress/${id}`, { body: { rev: 0, ...box } })).status, 201);
   const norm = (t) => t.replace(/--.*$/gm, '').replace(/\s+/g, ' ').replace(/;/g, '').trim();
-  assert.equal(norm(SCHEMA.join(' ')), norm(MIGRATIONS.join(' ')));
+  assert.equal(norm([...SCHEMA, ...TOTALS].join(' ')), norm(MIGRATIONS.join(' ')));
+  assert.equal(env.DB.sqlite.prepare("SELECT n FROM totals WHERE k = 'saves'").get().n, 1);
+});
+
+test('worker: has no cron trigger (the account has no free slot)', async () => {
+  const cfg = fs.readFileSync(path.join(here, '../wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+  assert.match(cfg, /"crons":\s*\[\s*\]/);
+  assert.equal(typeof worker.scheduled, 'undefined');
 });

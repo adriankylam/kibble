@@ -63,10 +63,31 @@ export const SCHEMA = [
   updated_at INTEGER NOT NULL
 )`,
   'CREATE INDEX IF NOT EXISTS saves_updated_at ON saves (updated_at)',
+  // Number of saves, kept by the triggers in TOTALS, so the "full" check reads one row
+  // instead of counting up to 1,000 on every new code (which, at the rate limit, could use
+  // up the account's shared D1 read allowance).
+  'CREATE TABLE IF NOT EXISTS totals (k TEXT PRIMARY KEY, n INTEGER NOT NULL)',
+];
+// Run once per database (when the totals row is missing), in one transaction: count what
+// is there, then let the triggers keep the count. migrations/0002_totals.sql is the same.
+export const TOTALS = [
+  "INSERT OR IGNORE INTO totals (k, n) SELECT 'saves', COUNT(*) FROM saves",
+  `CREATE TRIGGER IF NOT EXISTS saves_count_add AFTER INSERT ON saves BEGIN
+  UPDATE totals SET n = n + 1 WHERE k = 'saves';
+END`,
+  `CREATE TRIGGER IF NOT EXISTS saves_count_drop AFTER DELETE ON saves BEGIN
+  UPDATE totals SET n = n - 1 WHERE k = 'saves';
+END`,
 ];
 let schemaReady = null;
 function ensureSchema(db) {
-  if (!schemaReady) schemaReady = db.batch(SCHEMA.map((q) => db.prepare(q))).catch((e) => { schemaReady = null; throw e; });
+  if (!schemaReady) {
+    schemaReady = (async () => {
+      await db.batch(SCHEMA.map((q) => db.prepare(q)));
+      const have = await db.prepare("SELECT n FROM totals WHERE k = 'saves'").first();
+      if (!have) await db.batch(TOTALS.map((q) => db.prepare(q)));
+    })().catch((e) => { schemaReady = null; throw e; });
+  }
   return schemaReady;
 }
 export function resetSchemaCache() { schemaReady = null; }
@@ -148,7 +169,11 @@ export const write = withSave(async (request, env, url, idHash) => {
 
   if (body.rev === 0) {
     if (!(await allowed(env.CREATE_LIMIT, request))) return slowDown();
-    const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM saves').first();
+    // New codes are rare (and rate limited), so they also clear out idle saves: an index
+    // range that reads only the saves it deletes. That replaced a daily cron (the account's
+    // five free cron slots are all used).
+    await cleanUp(env, now);
+    const count = await env.DB.prepare("SELECT n FROM totals WHERE k = 'saves'").first();
     if (count && count.n >= LIMITS.maxSaves) return error(507, 'full', "Kibble can't take any more new sync codes right now.");
     const made = await env.DB.prepare(
       'INSERT INTO saves (id_hash, rev, iv, ct, size, created_at, updated_at) VALUES (?1, 1, ?2, ?3, ?4, ?5, ?5) ON CONFLICT (id_hash) DO NOTHING',
@@ -176,8 +201,8 @@ export const remove = withSave(async (request, env, url, idHash) => {
   return json({ deleted: true });
 });
 
-export async function cleanUp(env) {
+export async function cleanUp(env, now = nowSeconds(env)) {
   if (!env.DB) return;
   await ensureSchema(env.DB);
-  await env.DB.prepare('DELETE FROM saves WHERE updated_at < ?1').bind(nowSeconds(env) - LIMITS.idleDays * 86400).run();
+  await env.DB.prepare('DELETE FROM saves WHERE updated_at < ?1').bind(now - LIMITS.idleDays * 86400).run();
 }
