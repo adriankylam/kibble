@@ -23,7 +23,9 @@
 // CREATE_LIMIT: Workers rate limiting bindings, nothing about the IP is
 // stored); a save is capped at LIMITS.maxCiphertext; the table holds at most
 // LIMITS.maxSaves; and saves no device has changed for LIMITS.idleDays are
-// deleted by the daily cron. Table: migrations/0001_progress.sql.
+// deleted by the daily cron. Table: migrations/0001_progress.sql, which the
+// Worker also runs itself (CREATE ... IF NOT EXISTS) the first time it needs
+// the database, so a deploy needs no manual migration step.
 import { json as kitJson, error as kitError } from '../lib/http.js';
 
 // Extra hardening on every answer (the kit already sets Content-Type and
@@ -48,6 +50,26 @@ export const LIMITS = {
   maxSaves: 1000,
   idleDays: 180,
 };
+
+// The same statements as migrations/0001_progress.sql (a test checks they match).
+export const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS saves (
+  id_hash TEXT PRIMARY KEY,
+  rev INTEGER NOT NULL,
+  iv TEXT NOT NULL,
+  ct TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+)`,
+  'CREATE INDEX IF NOT EXISTS saves_updated_at ON saves (updated_at)',
+];
+let schemaReady = null;
+function ensureSchema(db) {
+  if (!schemaReady) schemaReady = db.batch(SCHEMA.map((q) => db.prepare(q))).catch((e) => { schemaReady = null; throw e; });
+  return schemaReady;
+}
+export function resetSchemaCache() { schemaReady = null; }
 
 const ID = /^[A-Za-z0-9_-]{43}$/; // 32 bytes from HKDF
 const B64URL = /^[A-Za-z0-9_-]+$/;
@@ -99,6 +121,7 @@ function withSave(handler) {
   return async (request, env, ctx, params, url) => {
     if (!env.DB) return error(503, 'not-configured', "Sync isn't set up on this server yet.");
     if (!ID.test(params.id)) return gone();
+    await ensureSchema(env.DB);
     return handler(request, env, url, await sha256(params.id));
   };
 }
@@ -155,5 +178,6 @@ export const remove = withSave(async (request, env, url, idHash) => {
 
 export async function cleanUp(env) {
   if (!env.DB) return;
+  await ensureSchema(env.DB);
   await env.DB.prepare('DELETE FROM saves WHERE updated_at < ?1').bind(nowSeconds(env) - LIMITS.idleDays * 86400).run();
 }

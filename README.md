@@ -59,7 +59,7 @@ The smoke test opens every game in headless Chrome (desktop and phone, light and
 
 The Cloudflare Worker `kibble` (`wrangler.jsonc`): static assets from `public/`, plus `src/worker.js` for `/api/*` only. Workers Builds deploys every push to `main`; a merge is live in a minute or two. There is no workers.dev address and no preview URLs. Workers Builds doesn't build other branches, so CI runs `npx wrangler deploy --dry-run`.
 
-**Database.** D1 database `kibble-sync`, bound as `DB`. After adding a file to `migrations/`, apply it with `npx wrangler d1 migrations apply DB --remote` (or set the Workers Builds deploy command to `npx wrangler d1 migrations apply DB --remote && npx wrangler deploy`). Rate limits (`READ_LIMIT`, `WRITE_LIMIT`, `CREATE_LIMIT`) need no setup. A daily cron deletes saves no device has changed for 180 days.
+**Database.** D1 database `kibble-sync`, bound as `DB`. The Worker creates its table on first use (the same SQL as `migrations/0001_progress.sql`), so a deploy needs no manual step. For later schema changes, add a file to `migrations/` and apply it with `npx wrangler d1 migrations apply DB --remote` (or set the Workers Builds deploy command to `npx wrangler d1 migrations apply DB --remote && npx wrangler deploy`). Rate limits (`READ_LIMIT`, `WRITE_LIMIT`, `CREATE_LIMIT`) need no setup. A daily cron deletes saves no device has changed for 180 days.
 
 ## API
 

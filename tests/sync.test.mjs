@@ -9,7 +9,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import worker, { ROUTES } from '../src/worker.js';
-import { LIMITS } from '../src/routes/progress.js';
+import { LIMITS, SCHEMA, resetSchemaCache } from '../src/routes/progress.js';
 import { fakeD1 } from './fake-d1.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -24,6 +24,7 @@ const ORIGIN = 'https://kibble.adrianlam.com';
 let clock = 1_800_000_000;
 const MIGRATIONS = fs.readdirSync(path.join(here, '../migrations')).sort().map((f) => fs.readFileSync(path.join(here, '../migrations', f), 'utf8'));
 function setup(extra = {}) {
+  resetSchemaCache();
   const DB = fakeD1();
   MIGRATIONS.forEach((sql) => DB.sqlite.exec(sql));
   return { DB, NOW: () => clock, ...extra };
@@ -207,4 +208,14 @@ test('worker: every endpoint is in the route table and every response sets Cache
     assert.equal(typeof j.code, 'string');
     assert.equal(typeof j.error, 'string');
   }
+});
+
+test('worker: makes its own table on first use, the same as the migration', async () => {
+  resetSchemaCache();
+  const env = { DB: fakeD1(), NOW: () => clock };
+  const { id, key } = await core.derive(core.newCode());
+  const box = await core.pack({ v: 1, data: {}, times: {} }, key);
+  assert.equal((await call(env, 'PUT', `/api/v1/progress/${id}`, { body: { rev: 0, ...box } })).status, 201);
+  const norm = (t) => t.replace(/--.*$/gm, '').replace(/\s+/g, ' ').replace(/;/g, '').trim();
+  assert.equal(norm(SCHEMA.join(' ')), norm(MIGRATIONS.join(' ')));
 });
