@@ -11,18 +11,18 @@
 // first and falls back to the copy cached on the last visit. The app switcher's
 // list (adrianlam.com/apps/) is a frame and is never cached here. /api/
 // (sync across devices) is never cached either.
-const VERSION = 'kibble-1.19.0'
+const VERSION = 'kibble-1.19.1'
 const FILES = [
   '/', '/2048/', '/sudoku/', '/manifest.v6.webmanifest', '/favicon.ico',
   '/css/style.v7.css', '/js/app.v6.js', '/js/words.v1.js',
   '/2048/assets/1.4.0/style.css', '/2048/assets/1.4.0/game.js', '/2048/assets/1.4.0/app.js',
   '/sudoku/assets/1.4.0/style.css', '/sudoku/assets/1.4.0/boards.js', '/sudoku/assets/1.4.0/app.js',
-  '/letters/assets/1.3.0/style.css', '/letters/assets/1.3.0/words.js', '/letters/assets/1.3.0/letters.js', '/letters/assets/1.3.0/app.js',
-  '/nonograms/assets/1.8.0/style.css', '/nonograms/assets/1.8.0/nonogram.js', '/nonograms/assets/1.8.0/puzzles.js', '/nonograms/assets/1.8.0/big.js', '/nonograms/assets/1.8.0/chapters.js', '/nonograms/assets/1.8.0/maker.js', '/nonograms/assets/1.8.0/app.js',
+  '/letters/assets/1.3.1/style.css', '/letters/assets/1.3.1/words.js', '/letters/assets/1.3.1/letters.js', '/letters/assets/1.3.1/app.js',
+  '/nonograms/assets/1.8.1/style.css', '/nonograms/assets/1.8.1/nonogram.js', '/nonograms/assets/1.8.1/puzzles.js', '/nonograms/assets/1.8.1/big.js', '/nonograms/assets/1.8.1/chapters.js', '/nonograms/assets/1.8.1/maker.js', '/nonograms/assets/1.8.1/app.js',
   '/minesweeper/assets/1.3.0/style.css', '/minesweeper/assets/1.3.0/mines.js', '/minesweeper/assets/1.3.0/app.js',
   '/solitaire/assets/1.4.0/style.css', '/solitaire/assets/1.4.0/cards.js', '/solitaire/assets/1.4.0/app.js',
-  '/mahjong/assets/1.3.0/style.css', '/mahjong/assets/1.3.0/tiles.js', '/mahjong/assets/1.3.0/layouts.js', '/mahjong/assets/1.3.0/mahjong.js',
-  '/mahjong/assets/1.3.0/daily.js', '/mahjong/assets/1.3.0/sound.js', '/mahjong/assets/1.3.0/app.js',
+  '/mahjong/assets/1.3.1/style.css', '/mahjong/assets/1.3.1/tiles.js', '/mahjong/assets/1.3.1/layouts.js', '/mahjong/assets/1.3.1/mahjong.js',
+  '/mahjong/assets/1.3.1/daily.js', '/mahjong/assets/1.3.1/sound.js', '/mahjong/assets/1.3.1/app.js',
   '/shared/mini.1.2.0.js', '/shared/mini-stats.1.0.0.js',
   '/common/kibble.1.2.0.css', '/common/kibble.1.3.0.js', '/common/game-head.1.1.0.css', '/common/options.1.0.0.css', '/common/options.1.1.0.js',
   '/common/sync.1.0.0.js', '/common/sync.1.0.0.css',
